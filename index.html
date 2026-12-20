@@ -523,6 +523,25 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
 .ho-move-tag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:8px;background:#F3E5F5;color:#6A1B9A;white-space:nowrap}
 .ho-act-row .ho-dept{width:150px;max-width:40%;padding:5px 8px;font-size:12.5px;height:32px}
 @media(max-width:860px){.ho-layout{grid-template-columns:1fr}.ho-sum{position:static}}
+/* ---- v41 — question reference picture + zoom viewer ---- */
+.qref-wrap{margin:2px 0 10px;border:1px solid var(--border);border-radius:10px;background:#FAFAFA;overflow:hidden;position:relative}
+.qref-wrap.loading{min-height:120px}
+.qref-wrap.loading::before{content:"Loading picture…";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text3)}
+.qref-img{display:block;width:100%;max-height:340px;object-fit:contain;background:#fff;cursor:zoom-in}
+.qref-cap{font-size:11px;color:var(--blue);font-weight:600;padding:5px 10px;border-top:1px solid var(--border);background:#fff}
+.qref-drop{border:2px dashed var(--border);border-radius:10px;padding:14px;text-align:center;cursor:pointer;background:var(--gray-bg2);font-size:13px;color:var(--text2);outline:none}
+.qref-drop:hover,.qref-drop:focus,.qref-drop.over{border-color:var(--blue);background:var(--blue-ll)}
+#qRefDropHas{align-items:center;gap:12px;text-align:left}
+#qRefPrev{width:96px;height:96px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:8px;cursor:zoom-in;flex-shrink:0}
+.overlay.zoom-ov{background:#0B0B0B;padding:0;flex-direction:column;align-items:stretch;justify-content:flex-start;z-index:960}
+.zoom-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff;flex-shrink:0}
+.zoom-bar .zt{flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zoom-bar button{background:rgba(255,255,255,.16);color:#fff;border:none;border-radius:8px;min-width:38px;height:36px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
+.zoom-pct{font-size:12px;min-width:44px;text-align:center;opacity:.85}
+.zoom-stage{flex:1;overflow:auto;display:grid;position:relative;touch-action:pan-x pan-y;cursor:grab;-webkit-overflow-scrolling:touch}
+.zoom-stage.grab{cursor:grabbing}
+.zoom-stage img{margin:auto;display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+.zoom-hint{color:rgba(255,255,255,.6);font-size:11px;text-align:center;padding:6px 10px 10px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -570,7 +589,7 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
     </div>
     <div id="loginErr" class="small" style="color:var(--red);margin-bottom:8px;display:none"></div>
     <button class="btn btn-pink btn-lg btn-full" id="btnContinue">Continue →</button>
-    <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:18px">v40 · Designed &amp; Developed by Shubhendu Sinha · VMM Central Ops &amp; BI</div>
+    <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:18px">v41 · Designed &amp; Developed by Shubhendu Sinha · VMM Central Ops &amp; BI</div>
   </div>
 </div>
 
@@ -600,6 +619,13 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
 </div></div>
 
 <!-- IMAGE MODAL (selfie / single photo) -->
+<!-- v41 · FULL-SCREEN ZOOM (question reference pictures) -->
+<div class="overlay zoom-ov" id="ovZoom">
+  <div class="zoom-bar"><span class="zt" id="zoomTitle">Picture</span><button type="button" id="btnZoomOut" title="Zoom out">−</button><span class="zoom-pct" id="zoomPct">100%</span><button type="button" id="btnZoomIn" title="Zoom in">+</button><button type="button" id="btnZoomFit" title="Fit to screen" style="font-size:12px;padding:0 10px">Fit</button><button type="button" id="btnZoomClose" title="Close">×</button></div>
+  <div class="zoom-stage" id="zoomStage"><img id="zoomImg" alt="Reference picture"></div>
+  <div class="zoom-hint">Pinch or double-tap to zoom · drag to move · mouse wheel zooms on desktop</div>
+</div>
+
 <div class="overlay" id="ovImg"><div class="modal">
   <div class="modal-head"><span class="modal-title" id="ovImgTitle">Photo</span><button class="modal-x" id="btnImgClose">×</button></div>
   <div class="modal-body" style="text-align:center"><img id="ovImgPic" style="max-width:100%;border-radius:8px"></div>
@@ -983,6 +1009,14 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
                 <div class="form-group"><label class="form-label">System qty (Physical Count only)</label><input class="form-control" id="qSys" inputmode="numeric" placeholder="e.g. 120"></div>
               </div>
               <div class="form-group"><label class="form-label">Question label</label><input class="form-control" id="qLabel" placeholder="Question text"></div>
+              <div class="form-group">
+                <label class="form-label">Reference picture (optional) — shown to the store under this question, tap to zoom</label>
+                <div class="qref-drop" id="qRefDrop" tabindex="0" role="button">
+                  <div id="qRefDropEmpty">🖼️ <b>Drag &amp; drop</b>, <b>paste (Ctrl+V)</b> or <b>click to upload</b> a picture<div class="small text3" style="margin-top:3px">JPG / PNG · auto-resized to stay sharp but light (about 100–200 KB)</div></div>
+                  <div id="qRefDropHas" style="display:none"><img id="qRefPrev" class="js-zoom" data-title="Reference picture" alt="Reference picture"><div style="flex:1;min-width:0"><div class="small text2" id="qRefInfo"></div><div style="margin-top:6px"><button type="button" class="btn btn-xs btn-outline" id="btnQRefReplace">Replace</button> <button type="button" class="btn btn-xs btn-red" id="btnQRefRemove">Remove</button></div></div></div>
+                </div>
+                <input type="file" id="qRefFile" accept="image/*" style="display:none">
+              </div>
               <div class="form-group"><label class="form-label">Options (comma separated — choice / multi / dropdown only)</label><input class="form-control" id="qOptions" placeholder="Yes,No,N/A"></div>
               <div class="form-group" id="qPendWrap" style="display:none;margin-bottom:8px;padding:8px 10px;background:#FFF3E0;border:1px solid #FFCC80;border-radius:8px">
                 <div class="small" style="margin-bottom:6px"><b>🧾 Pending gift lines</b> — store answers Yes/No. <b>No</b> ends it; <b>Yes</b> opens 10 bill lines (line 1 mandatory, 9 optional, store can add more).</div>
@@ -1769,7 +1803,7 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
      Identity is unknown at consent time by design, so it is back-filled on the
      first login from this device (e.g. HH01_SUMIT_6115513).
      ========================================================================== */
-  var APP_VERSION = 'v40';
+  var APP_VERSION = 'v41';
   var CONSENT_KEY = 'vmm_exec_consent_v22';
   var POLICY_KEY = 'vmm_exec_policy_v22';
   var DEVICE_KEY = 'vmm_exec_device_id';
@@ -2621,6 +2655,189 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
     db.collection('subfiles').doc(sid).get().then(function (d) { show(d.exists ? (d.data().files || {}) : {}); })
       .catch(function (err) { b.disabled = false; b.textContent = 'Retry'; toast(err.message); });
   });
+  /* ==========================================================================
+     v41 — QUESTION REFERENCE PICTURE
+     Admin attaches one picture per question (drag / paste / upload). It is
+     compressed once, stored as its own doc in qrefimgs/{id} so the subject doc
+     stays light, and the question keeps only refImg = id. If Firestore rules
+     block qrefimgs, the picture is kept inline as refImgData (fallback).
+     ========================================================================== */
+  var REFIMG_COLL = 'qrefimgs';
+  var REFIMG_MAX_KB = 200;          // upper size per picture
+  var REFIMG_SMALL_PX = 500;        // warn below this — would look soft when zoomed
+  var _refImgCache = {}, _refImgWait = {};
+  function refImgCompress(img) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, best = null;
+    var sizes = [1400, 1200, 1024, 900];
+    for (var si = 0; si < sizes.length; si++) {
+      var sc = Math.min(1, sizes[si] / Math.max(w, h)), cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+      var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      var x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch);          // transparent PNG -> white, not black
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(img, 0, 0, cw, ch);
+      for (var q = 0.9; q >= 0.66; q -= 0.06) {               // quality floor keeps labels readable
+        var u = c.toDataURL('image/jpeg', q); best = u;
+        if (dataURLbytes(u) <= REFIMG_MAX_KB * 1024) return u;
+      }
+    }
+    return best;
+  }
+  function refImgGet(id, cb) {
+    if (!id) { cb(''); return; }
+    if (_refImgCache[id]) { cb(_refImgCache[id]); return; }
+    if (_refImgWait[id]) { _refImgWait[id].push(cb); return; }
+    _refImgWait[id] = [cb];
+    var fin = function (u) { var l = _refImgWait[id] || []; delete _refImgWait[id]; l.forEach(function (f) { f(u); }); };
+    db.collection(REFIMG_COLL).doc(id).get().then(function (d) {
+      var u = d.exists ? ((d.data() || {}).data || '') : '';
+      if (u) _refImgCache[id] = u;
+      fin(u);
+    }).catch(function (e) { console.warn('[v41] ref picture load failed', e && e.message); fin(''); });
+  }
+  function refImgHtml(q, i) {
+    if (!q || (!q.refImg && !q.refImgData)) return '';
+    var src = q.refImgData || _refImgCache[q.refImg] || '';
+    var ttl = 'Q' + (i + 1) + ' · ' + (q.label || '');
+    return '<div class="qref-wrap' + (src ? '' : ' loading') + '"><img class="qref-img js-zoom" alt="Reference picture" data-title="' + esc(ttl) + '"' +
+      (!src ? ' data-refid="' + esc(q.refImg) + '"' : ' src="' + src + '"') + '><div class="qref-cap">🔍 Tap the picture to zoom</div></div>';
+  }
+  function paintRefImgs(root) {
+    var ims = (root || document).querySelectorAll('img.qref-img[data-refid]');
+    Array.prototype.forEach.call(ims, function (im) {
+      if (im.getAttribute('src')) return;
+      refImgGet(im.getAttribute('data-refid'), function (u) {
+        var wrap = im.parentNode;
+        if (u) { im.src = u; if (wrap) wrap.classList.remove('loading'); }
+        else if (wrap) { wrap.classList.remove('loading'); wrap.innerHTML = '<div class="small text3" style="padding:10px">Reference picture not available</div>'; }
+      });
+    });
+  }
+  /* save-time: push pending inline pictures to qrefimgs, then continue */
+  function uploadRefImgs(doc, next) {
+    var qs = doc.questions || [], pend = [], blocked = false, k = 0;
+    qs.forEach(function (q, i) { if (q.refImgData && !q.refImg) pend.push(i); else if (q.refImg && q.refImgData) delete q.refImgData; });
+    var checkSize = function () {
+      if (JSON.stringify(doc).length > 1000000) {
+        loader(false);
+        toast('Survey too large to save with pictures inside it — ask to allow the "' + REFIMG_COLL + '" collection in Firestore rules, or use fewer pictures');
+        return;
+      }
+      if (blocked) toast('Pictures kept inside the survey (Firestore rules block "' + REFIMG_COLL + '") — works, but keep picture count low');
+      next();
+    };
+    if (!pend.length) { checkSize(); return; }
+    loader(true, 'Uploading ' + pend.length + ' reference picture(s)…');
+    (function step() {
+      if (k >= pend.length) { checkSize(); return; }
+      var qi = pend[k], q = qs[qi];
+      if (blocked) { k++; step(); return; }
+      db.collection(REFIMG_COLL).add({ data: q.refImgData, label: q.label || '', subjectName: doc.name || '', ts: nowISO(), by: S.empcode || '' }).then(function (ref) {
+        _refImgCache[ref.id] = q.refImgData;
+        q.refImg = ref.id; delete q.refImgData;
+        if (_openQs[qi]) { _openQs[qi].refImg = ref.id; delete _openQs[qi].refImgData; }   // retry-safe: no duplicate upload
+        k++; step();
+      }).catch(function (e) {
+        if (/permission|insufficient/i.test((e && e.message) || '')) { console.warn('[v41] ' + REFIMG_COLL + ' write blocked by rules — keeping pictures inline', e.message); blocked = true; k++; step(); }
+        else { loader(false); toast('Picture upload failed: ' + e.message); }
+      });
+    })();
+  }
+
+  /* --- full-screen zoom viewer --- */
+  var _zm = { z: 1, nw: 0, nh: 0 };
+  function openZoom(src, title) {
+    var ov = $('ovZoom'), im = $('zoomImg'); if (!ov || !im || !src) return;
+    $('zoomTitle').textContent = title || 'Picture';
+    _zm.z = 1; _zm.nw = 0; _zm.nh = 0;
+    im.onload = function () { _zm.nw = im.naturalWidth; _zm.nh = im.naturalHeight; zoomApply(); };
+    ov.classList.add('show');
+    im.src = src;
+    if (im.complete && im.naturalWidth) im.onload();
+  }
+  function closeZoom() { var ov = $('ovZoom'); if (ov) ov.classList.remove('show'); var im = $('zoomImg'); if (im) im.removeAttribute('src'); }
+  function zoomFit() { var st = $('zoomStage'); return Math.min((st.clientWidth - 16) / _zm.nw, (st.clientHeight - 16) / _zm.nh); }
+  function zoomApply(cx, cy) {
+    var st = $('zoomStage'), im = $('zoomImg'); if (!_zm.nw || !st) return;
+    var ax = null, ay = null;
+    if (cx != null && im.offsetWidth) { ax = (st.scrollLeft + cx - im.offsetLeft) / im.offsetWidth; ay = (st.scrollTop + cy - im.offsetTop) / (im.offsetHeight || 1); }
+    im.style.width = Math.max(40, Math.round(_zm.nw * zoomFit() * _zm.z)) + 'px';
+    $('zoomPct').textContent = Math.round(_zm.z * 100) + '%';
+    if (ax != null) { st.scrollLeft = im.offsetLeft + ax * im.offsetWidth - cx; st.scrollTop = im.offsetTop + ay * im.offsetHeight - cy; }
+  }
+  function zoomSet(z, cx, cy) {
+    var st = $('zoomStage');
+    _zm.z = Math.max(1, Math.min(6, z));
+    if (cx == null) { cx = st.clientWidth / 2; cy = st.clientHeight / 2; }
+    zoomApply(cx, cy);
+  }
+  function wireZoom() {
+    var st = $('zoomStage'); if (!st) return;
+    var pinch = null, lastTap = 0, drag = null;
+    var rel = function (x, y) { var r = st.getBoundingClientRect(); return { x: x - r.left, y: y - r.top }; };
+    var dist = function (a, b) { return Math.sqrt(Math.pow(a.clientX - b.clientX, 2) + Math.pow(a.clientY - b.clientY, 2)); };
+    st.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) { var a = e.touches[0], b = e.touches[1]; pinch = { d: dist(a, b) || 1, z: _zm.z, c: rel((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2) }; }
+    }, { passive: true });
+    st.addEventListener('touchmove', function (e) {
+      if (pinch && e.touches.length === 2) { e.preventDefault(); zoomSet(pinch.z * dist(e.touches[0], e.touches[1]) / pinch.d, pinch.c.x, pinch.c.y); }
+    }, { passive: false });
+    st.addEventListener('touchend', function (e) {
+      if (pinch) { if (e.touches.length < 2) { pinch = null; lastTap = 0; } return; }
+      if (e.touches.length === 0 && e.changedTouches.length === 1) {
+        var now = Date.now();
+        if (now - lastTap < 300) { var t = e.changedTouches[0], p = rel(t.clientX, t.clientY); zoomSet(_zm.z > 1.05 ? 1 : 2.5, p.x, p.y); lastTap = 0; e.preventDefault(); }
+        else lastTap = now;
+      }
+    }, { passive: false });
+    st.addEventListener('dblclick', function (e) { var p = rel(e.clientX, e.clientY); zoomSet(_zm.z > 1.05 ? 1 : 2.5, p.x, p.y); });
+    st.addEventListener('wheel', function (e) { e.preventDefault(); var p = rel(e.clientX, e.clientY); zoomSet(_zm.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p.x, p.y); }, { passive: false });
+    st.addEventListener('mousedown', function (e) { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, l: st.scrollLeft, t: st.scrollTop }; st.classList.add('grab'); e.preventDefault(); });
+    window.addEventListener('mousemove', function (e) { if (!drag) return; st.scrollLeft = drag.l - (e.clientX - drag.x); st.scrollTop = drag.t - (e.clientY - drag.y); });
+    window.addEventListener('mouseup', function () { drag = null; st.classList.remove('grab'); });
+    window.addEventListener('resize', function () { if ($('ovZoom').classList.contains('show')) zoomApply(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('ovZoom').classList.contains('show')) closeZoom(); });
+    on('btnZoomIn', 'click', function () { zoomSet(_zm.z * 1.5); });
+    on('btnZoomOut', 'click', function () { zoomSet(_zm.z / 1.5); });
+    on('btnZoomFit', 'click', function () { zoomSet(1); });
+    on('btnZoomClose', 'click', closeZoom);
+    document.addEventListener('click', function (e) {
+      var im = e.target && e.target.closest ? e.target.closest('img.js-zoom') : null;
+      if (!im || !im.getAttribute('src')) return;
+      e.preventDefault(); e.stopPropagation();
+      openZoom(im.src, im.getAttribute('data-title') || 'Picture');
+    }, true);
+  }
+
+  /* --- admin: question builder picture box --- */
+  var _qRefPic = { id: '', data: '' };
+  function setQRefPic(p) { _qRefPic = { id: (p && p.id) || '', data: (p && p.data) || '' }; paintQRefPic(); }
+  function paintQRefPic() {
+    var empty = $('qRefDropEmpty'), has = $('qRefDropHas'), im = $('qRefPrev'), info = $('qRefInfo');
+    if (!empty || !has || !im) return;
+    var any = !!(_qRefPic.id || _qRefPic.data);
+    empty.style.display = any ? 'none' : 'block'; has.style.display = any ? 'flex' : 'none';
+    if (!any) { im.removeAttribute('src'); im.onload = null; return; }
+    im.onload = function () { if (info) info.textContent = im.naturalWidth + ' × ' + im.naturalHeight + ' px · ' + Math.round(dataURLbytes(im.src) / 1024) + ' KB' + (_qRefPic.data ? ' · saves with the survey' : ' · saved'); };
+    if (_qRefPic.data) { im.src = _qRefPic.data; return; }
+    im.removeAttribute('src'); if (info) info.textContent = 'Loading saved picture…';
+    var wantId = _qRefPic.id;
+    refImgGet(wantId, function (u) { if (_qRefPic.id !== wantId) return; if (u) im.src = u; else if (info) info.textContent = 'Saved picture could not be loaded — Replace it'; });
+  }
+  function handleQRefFile(file) {
+    if (!file || !/^image\//.test(file.type || '')) { toast('Please use an image file (JPG / PNG)'); return; }
+    loader(true, 'Preparing picture…');
+    blobToImg(file, function (im, url) {
+      if (!im) { loader(false); toast('Could not read that image'); return; }
+      var u = refImgCompress(im); try { URL.revokeObjectURL(url); } catch (e) { }
+      loader(false);
+      if (!u) { toast('Could not process that image'); return; }
+      setQRefPic({ data: u });
+      var side = Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height);
+      toast(side < REFIMG_SMALL_PX ? '⚠ Picture is small (' + side + ' px) — may look blurry when zoomed; use a bigger one if you can' : '🖼 Picture attached (' + Math.round(dataURLbytes(u) / 1024) + ' KB) — click Add / Update question');
+    });
+  }
+
   function renderOpenForm(subj, host) {
     (subj.questions || []).forEach(function (q, i) {
       var card = document.createElement('div'); card.className = 'ms-q'; card.setAttribute('data-qi', i);
@@ -2652,7 +2869,7 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
         var refVal = (refRec && refRec[q.refField] != null) ? refRec[q.refField] : '';
         if (refVal !== '') refBox = '<div class="small" style="margin:4px 0 8px;padding:6px 10px;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:8px"><b>As per HO record — ' + esc(q.refField) + ':</b> ' + esc(refVal) + '</div>';
       }
-      card.innerHTML = title + refBox + body; host.appendChild(card);
+      card.innerHTML = title + refImgHtml(q, i) + refBox + body; host.appendChild(card); paintRefImgs(card);
       if (q.remarks) { var rc = document.createElement('div'); rc.className = 'ms-q'; rc.setAttribute('data-qi', i); rc.innerHTML = '<div class="ms-q-t small text2"><span class="qn-chip rem">Q' + qNo + '</span><span class="qn-txt">📝 Remarks — ' + esc(q.label) + '</span></div><textarea class="ms-in q-rem" data-i="' + i + '" placeholder="Add remarks (optional)"></textarea>'; host.appendChild(rc); }
       if (q.type === 'livepic') { var pb = card.querySelector('.q-picbtn'); if (pb) pb.addEventListener('click', function () { openQCam(Number(this.getAttribute('data-i')), host, q.label); }); }
       if (q.type === 'artlines') artWire(card, host);
@@ -2997,8 +3214,9 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
         if (a.type === 'physcount') val = 'Phy ' + a.value + ' · Diff ' + a.diff + ' · ' + (a.diffPct != null ? a.diffPct : a.shrinkPct) + '%';
         var vHtml = ansExtraHtml(a, o) || ((a.type === 'livepic' && a.photo) ? '<img src="' + a.photo + '" style="width:100%;max-width:260px;border-radius:8px;margin-top:6px">' : esc(val || '—'));
         var c = document.createElement('div'); c.className = 'ms-q';
-        c.innerHTML = '<div class="ms-q-t"><span class="qn-chip">Q' + (i + 1) + '</span><span class="qn-txt">' + esc(a.label) + '</span></div>' + (a.refOn ? '<div class="small" style="color:#2E7D32;margin-bottom:4px">📋 As per HO record (' + esc(a.refField || '') + '): ' + esc(a.refValue || '—') + '</div>' : '') + '<div>' + vHtml + '</div>' + (a.remark ? '<div class="small" style="color:#1565C0;margin-top:4px">📝 ' + esc(a.remark) + '</div>' : '');
-        host.appendChild(c);
+        var qdef = ((subj && subj.questions) || [])[a.qIdx != null ? a.qIdx : i] || null;
+        c.innerHTML = '<div class="ms-q-t"><span class="qn-chip">Q' + (i + 1) + '</span><span class="qn-txt">' + esc(a.label) + '</span></div>' + (qdef ? refImgHtml(qdef, a.qIdx != null ? a.qIdx : i) : '') + (a.refOn ? '<div class="small" style="color:#2E7D32;margin-bottom:4px">📋 As per HO record (' + esc(a.refField || '') + '): ' + esc(a.refValue || '—') + '</div>' : '') + '<div>' + vHtml + '</div>' + (a.remark ? '<div class="small" style="color:#1565C0;margin-top:4px">📝 ' + esc(a.remark) + '</div>' : '');
+        host.appendChild(c); paintRefImgs(c);
       });
       return;
     }
@@ -4889,7 +5107,7 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
     if ($('qBranchOn')) $('qBranchOn').checked = false;
     if ($('qGrp')) $('qGrp').value = ''; if ($('qElig')) $('qElig').value = ''; if ($('qKind')) $('qKind').value = ''; if ($('qReqIfAlt')) $('qReqIfAlt').checked = false;
     if ($('qPendArts')) $('qPendArts').value = ''; ['qPcDate', 'qPcBill', 'qPcMob', 'qPcArt', 'qPcQty'].forEach(function (id) { if ($(id)) $(id).checked = true; });
-    toggleQDeptUI(); toggleQRefUI(); toggleQBranchUI(); toggleQMergeUI();
+    toggleQDeptUI(); toggleQRefUI(); toggleQBranchUI(); toggleQMergeUI(); setQRefPic(null);
     _editQIdx = -1; if ($('btnAddQ')) $('btnAddQ').textContent = '+ Add question'; if ($('btnCancelQEdit')) $('btnCancelQEdit').style.display = 'none';
   }
   function readNum(id) { var el = $(id); if (!el) return null; var v = (el.value || '').trim(); if (v === '' || isNaN(Number(v))) return null; return Number(v); }
@@ -4924,6 +5142,8 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
     if ($('qReqIfAlt') && $('qReqIfAlt').checked) { q.requiredIf = 'alt'; q.required = false; }
     if (ty === 'fileproof') { var pmx = readNum('qMax'); q.max = (pmx > 0 ? Math.min(pmx, 10) : 5); delete q.min; }
     if (ty === 'pendlines') { q.pcols = { date: !!$('qPcDate').checked, bill: !!$('qPcBill').checked, mobile: !!$('qPcMob').checked, article: !!$('qPcArt').checked, qty: !!$('qPcQty').checked }; }
+    if (_qRefPic.id) q.refImg = _qRefPic.id;          /* v41 — reference picture */
+    else if (_qRefPic.data) q.refImgData = _qRefPic.data;
     if (_editQIdx > -1 && _openQs[_editQIdx]) _openQs[_editQIdx] = q; else _openQs.push(q);
     clearQForm(); renderOpenQs();
   }
@@ -4954,6 +5174,7 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
     if ($('qKind')) $('qKind').value = q.kind || ''; if ($('qReqIfAlt')) $('qReqIfAlt').checked = q.requiredIf === 'alt';
     if (q.type === 'pendlines') { if ($('qPendArts')) $('qPendArts').value = (q.options || []).map(function (x) { var pp = String(x).split('|'); return pp[0] + ' | ' + (pp[1] || ''); }).join('\n'); var pc = q.pcols || {}; [['qPcDate', 'date'], ['qPcBill', 'bill'], ['qPcMob', 'mobile'], ['qPcArt', 'article'], ['qPcQty', 'qty']].forEach(function (x) { if ($(x[0])) $(x[0]).checked = pc[x[1]] !== false; }); }
     toggleQDeptUI(); toggleQRefUI(); toggleQBranchUI(); toggleQMergeUI();
+    setQRefPic({ id: q.refImg, data: q.refImg ? '' : q.refImgData });
     if ($('qDept')) { fillDeptSelect($('qDept'), q.dept || '', false); $('qDept').value = q.dept || ''; }
     if ($('qRefField') && q.refField) $('qRefField').value = q.refField;
     if ($('btnAddQ')) $('btnAddQ').textContent = '✓ Update question'; if ($('btnCancelQEdit')) $('btnCancelQEdit').style.display = 'inline-block';
@@ -4978,7 +5199,7 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
       var flagOn = Object.prototype.hasOwnProperty.call(q, 'flagHo') ? !!q.flagHo : qFlagHoDefault(q);
       var mergeTag = (q.mergeWith && q.mergeWith.length) ? ' · <span style="color:#1565C0;font-weight:700">🔗 merges ' + q.mergeWith.map(function (mi) { return 'Q' + (mi + 1); }).join(',') + '</span>' : '';
       if (mergedInto.hasOwnProperty(i)) mergeTag += ' · <span class="text3">(merged into Q' + (mergedInto[i] + 1) + ')</span>';
-      var sub = esc(q.type) + (hasOpts ? ' · ' + esc((q.options || []).join(', ')) : '') + (q.type === 'physcount' ? ' · Sys ' + esc(q.sys) : '') + (q.type === 'number' ? esc(rangeTxt(q)) : '') + (q.remarks ? ' · 📝 remarks' : '') + (q.deptOn ? ' · 🏢 ' + esc(q.dept || '') : '') + (q.refOn ? ' · <span style="color:#2E7D32;font-weight:700">📋 As per HO record: ' + esc(q.refField || '') + '</span>' : '') + (flagOn ? ' · <span style="color:#E65100;font-weight:800">🚩 Flag HO</span>' : ' · <span class="text3">no HO flag</span>') + (q.branchOn ? ' · ⑂ branch' : '') + mergeTag + (q.qtyGroup ? ' · <span style="color:#6A1B9A;font-weight:700">📦 ' + esc(q.qtyGroup) + (q.kind ? ' ' + esc(q.kind) : '') + '</span>' : '') + ((q.eligFor && q.eligFor.length) ? ' · <span style="color:#6A1B9A">👥 eligible for ' + esc(q.eligFor.join(',')) + '</span>' : '') + (q.requiredIf === 'alt' ? ' · <span style="color:var(--red)">* if alt used</span>' : '') + (q.type === 'fileproof' ? ' · up to ' + esc(q.max || 5) + ' pages' : '');
+      var sub = esc(q.type) + (hasOpts ? ' · ' + esc((q.options || []).join(', ')) : '') + (q.type === 'physcount' ? ' · Sys ' + esc(q.sys) : '') + (q.type === 'number' ? esc(rangeTxt(q)) : '') + (q.remarks ? ' · 📝 remarks' : '') + (q.deptOn ? ' · 🏢 ' + esc(q.dept || '') : '') + (q.refOn ? ' · <span style="color:#2E7D32;font-weight:700">📋 As per HO record: ' + esc(q.refField || '') + '</span>' : '') + (flagOn ? ' · <span style="color:#E65100;font-weight:800">🚩 Flag HO</span>' : ' · <span class="text3">no HO flag</span>') + (q.branchOn ? ' · ⑂ branch' : '') + mergeTag + (q.qtyGroup ? ' · <span style="color:#6A1B9A;font-weight:700">📦 ' + esc(q.qtyGroup) + (q.kind ? ' ' + esc(q.kind) : '') + '</span>' : '') + ((q.eligFor && q.eligFor.length) ? ' · <span style="color:#6A1B9A">👥 eligible for ' + esc(q.eligFor.join(',')) + '</span>' : '') + (q.requiredIf === 'alt' ? ' · <span style="color:var(--red)">* if alt used</span>' : '') + (q.type === 'fileproof' ? ' · up to ' + esc(q.max || 5) + ' pages' : '') + ((q.refImg || q.refImgData) ? ' · <span style="color:#00838F;font-weight:700">🖼 ref picture</span>' : '');
       var d = document.createElement('div'); d.className = 'lrow' + (i === _editQIdx ? ' editing' : '');
       var mv = '<div class="qmove"><button type="button" data-up="' + i + '" title="Move up"' + (i === 0 ? ' disabled' : '') + '>▲</button><button type="button" data-dn="' + i + '" title="Move down"' + (i === _openQs.length - 1 ? ' disabled' : '') + '>▼</button></div>';
       d.innerHTML = '<div class="linfo"><div class="lname">Q' + (i + 1) + '. ' + esc(q.label) + (q.required ? ' <span style="color:var(--red)">*</span>' : '') + '</div><div class="lsub">' + sub + '</div></div><div class="lactions">' + mv + '<button class="btn btn-xs btn-blue" data-ed="' + i + '">Edit</button><button class="btn btn-xs btn-red" data-i="' + i + '">×</button></div>';
@@ -5137,10 +5358,13 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
     if ($('scopeToggle').checked) { if (!_scopeStores || !_scopeStores.length) { toast('Upload the store list, or switch to All stores'); return; } doc.scope = 'select'; doc.storeList = _scopeStores.slice(); } else { doc.scope = 'all'; }
     doc.startAt = readStartAt();
     doc.amValidation = $('amValToggle') ? !!$('amValToggle').checked : true;   // v24
-    loader(true, 'Saving…');
     var done = function () { loader(false); try { invalidateSubjectCaches(); } catch (e) { } toast(_editId ? 'Subject updated' : 'Subject saved — now ACTIVE for stores'); resetSubjectForm(); renderAdminSubjects(); };
-    if (_editId) { delete doc.active; delete doc.createdAt; doc.updatedAt = nowISO(); db.collection('subjects').doc(_editId).set(doc, { merge: true }).then(done).catch(function (e) { loader(false); toast(e.message); }); }
-    else { db.collection('subjects').add(doc).then(done).catch(function (e) { loader(false); toast(e.message); }); }
+    var write = function () {
+      loader(true, 'Saving…');
+      if (_editId) { delete doc.active; delete doc.createdAt; doc.updatedAt = nowISO(); db.collection('subjects').doc(_editId).set(doc, { merge: true }).then(done).catch(function (e) { loader(false); toast(e.message); }); }
+      else { db.collection('subjects').add(doc).then(done).catch(function (e) { loader(false); toast(e.message); }); }
+    };
+    if (doc.questions) uploadRefImgs(doc, write); else write();   /* v41 — push reference pictures first */
   }
   function renderReviewers() {
     var box = $('revListAdmin'); box.innerHTML = ''; var rv = S.config.reviewers || {}, keys = Object.keys(rv);
@@ -6942,9 +7166,27 @@ textarea.ms-in:focus{border:2px solid var(--blue);background:#fff}
     on('shotFileFallback', 'change', function () { handleShotFiles(this.files); this.value = ''; });
     document.addEventListener('paste', function (e) {
       if (S.role !== 'admin') return; var pg = $('pg-subjects'); if (!pg || pg.style.display === 'none') return;
+      var items = (e.clipboardData || {}).items || [];
+      if ($('newSubjType') && $('newSubjType').value === 'data') {
+        /* v41 — image on clipboard → current question's reference picture (Raw Data builder only) */
+        if (!$('openBuilder') || $('openBuilder').style.display === 'none') return;
+        for (var j = 0; j < items.length; j++) { if (items[j].type && items[j].type.indexOf('image') === 0) { e.preventDefault(); handleQRefFile(items[j].getAsFile()); return; } }
+        return;
+      }
       if ($('newSubjType') && $('newSubjType').value !== 'pic') return;
-      var items = (e.clipboardData || {}).items || []; for (var i = 0; i < items.length; i++) { if (items[i].type && items[i].type.indexOf('image') === 0) { var blob = items[i].getAsFile(); blobToImg(blob, function (im) { if (im) { shotFromImg(im); toast('Pasted into shot ' + (_activeShot + 1)); } }); } }
+      for (var i = 0; i < items.length; i++) { if (items[i].type && items[i].type.indexOf('image') === 0) { var blob = items[i].getAsFile(); blobToImg(blob, function (im) { if (im) { shotFromImg(im); toast('Pasted into shot ' + (_activeShot + 1)); } }); } }
     });
+
+    // v41 — question reference picture box + zoom viewer
+    on('qRefDrop', 'click', function () { if (_qRefPic.id || _qRefPic.data) return; $('qRefFile').click(); });
+    on('qRefDrop', 'keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !(_qRefPic.id || _qRefPic.data)) { e.preventDefault(); $('qRefFile').click(); } });
+    on('qRefDrop', 'dragover', function (e) { e.preventDefault(); this.classList.add('over'); });
+    on('qRefDrop', 'dragleave', function () { this.classList.remove('over'); });
+    on('qRefDrop', 'drop', function (e) { e.preventDefault(); this.classList.remove('over'); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) handleQRefFile(f); else toast('Drop an image file saved on your PC (save it first if dragging from a website)'); });
+    on('qRefFile', 'change', function () { if (this.files && this.files[0]) handleQRefFile(this.files[0]); this.value = ''; });
+    on('btnQRefReplace', 'click', function (e) { e.stopPropagation(); $('qRefFile').click(); });
+    on('btnQRefRemove', 'click', function (e) { e.stopPropagation(); setQRefPic(null); });
+    wireZoom();
 
     toggleSubjType(); toggleDataMode(); renderShotRows();
   }
