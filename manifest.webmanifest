@@ -1,0 +1,16 @@
+{
+  "name": "VMM Execution Check & Data Compiler",
+  "short_name": "Exec Check",
+  "description": "VMM store execution checks, surveys, HO issues and alerts",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0D47A1",
+  "background_color": "#FFFFFF",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
