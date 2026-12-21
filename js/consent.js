@@ -112,6 +112,22 @@ function acceptAMConsent() {
   var n = _amConsentNext; _amConsentNext = null; if (n) n();
 }
 function cancelAMConsent() { closeOv('ovAMConsent'); _amConsentNext = null; S.role = null; toast('Camera consent is required for AM validation'); }
+/* Phone alerts: recorded only when the person allows notifications (or keeps them on after the one-time question) */
+function recordNotifConsent() { lsSet('ec_notif_consent', nowISO()); lsSet('ec_notif_off', ''); writeNotifConsentRow(); }
+function writeNotifConsentRow(tries) {
+  tries = tries || 0;
+  if (!db || !db.collection) { if (tries < 20) setTimeout(function () { writeNotifConsentRow(tries + 1); }, 1500); return; }
+  db.collection('consents').add({
+    deviceId: deviceId(),
+    identity: identityTag(S.role, S.empcode, S.empName, S.storeCode || ''),
+    linkedRole: S.role || '', linkedCode: String(S.empcode || ''), linkedName: S.empName || '', linkedStore: S.storeCode || '',
+    acceptedAt: lsGet('ec_notif_consent') || nowISO(),
+    policyAcceptedAt: lsGet(POLICY_KEY) || '',
+    appVersion: APP_VERSION, platform: platformOf(), browser: browserOf(),
+    consentScope: 'phone alerts (notifications)',
+    ua: (navigator.userAgent || '').slice(0, 220)
+  }).catch(function () { });
+}
 function writeAMConsentRow(tries) {
   tries = tries || 0;
   if (!db || !db.collection) { if (tries < 20) setTimeout(function () { writeAMConsentRow(tries + 1); }, 1500); return; }

@@ -4,6 +4,7 @@
 var _pushTok = null;
 function registerPush() {
   if (DEMO || !VAPID_KEY || !S.role || S.role === 'admin' || notifState() !== 'granted' || !firebase.messaging || !('serviceWorker' in navigator)) return;
+  if (lsGet('ec_notif_off') === '1' || lsGet('ec_notif_consent') == null) return;   /* no agreement recorded, or turned off */
   var w = alWho(); if (!w) return;
   Promise.resolve(firebase.messaging.isSupported()).then(function (ok) {
     if (!ok) return; return navigator.serviceWorker.ready.then(function (reg) { return firebase.messaging().getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg }); }).then(function (t) {

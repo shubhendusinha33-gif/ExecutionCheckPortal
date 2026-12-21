@@ -154,21 +154,31 @@ function sheet(title, html) {
 function notifState() { return 'Notification' in window ? Notification.permission : 'none'; }
 /* Shown right after install, and at every sign-in of the installed app until notifications are on. */
 function alertsGate(forced) {
-  var st = notifState(); if (st === 'granted') { try { registerPush(); } catch (e) { } return; }
+  var st = notifState();
+  if (st === 'granted') {
+    if (S.role && lsGet('ec_notif_consent') == null && lsGet('ec_notif_off') !== '1') { askKeepAlerts(); return; }
+    try { registerPush(); } catch (e) { } return;
+  }
   if (st === 'none' || $('alGate') || !S.role && !forced) return; if (!forced && !isInstalled()) return;
   var o = document.createElement('div'); o.id = 'alGate'; o.className = 'overlay show';
   o.innerHTML = '<div class="modal" style="max-width:400px"><div class="modal-body" style="text-align:center;padding:30px 24px"><div class="bellring">' + I('bell') + '</div><h2 class="pg-h" style="margin:18px 0 8px">Turn on alerts</h2><p class="text2" style="font-size:14px;margin-bottom:18px">' +
-    (st === 'denied' ? 'Notifications are blocked on this phone. Open the app’s settings on your phone, tap <b>Notifications</b>, and allow them.' : 'New surveys, re-do requests and urgent messages from Central Ops arrive as phone notifications.') + '</p>' +
-    (st === 'denied' ? '<button type="button" class="btn btn-blue btn-lg btn-full" data-g="later">Continue for now</button>' : '<button type="button" class="btn btn-blue btn-lg btn-full" data-g="ok">Allow notifications</button>') + '<p class="small text2" style="margin-top:14px">This screen comes back at each sign-in until alerts are on.</p></div></div>';
+    (st === 'denied' ? 'Notifications are blocked on this phone. Open the app’s settings on your phone, tap <b>Notifications</b>, and allow them.' : 'New surveys, re-do requests and urgent messages from Central Ops arrive as phone notifications, even when the app is closed. To make that work we save this phone’s alert address against your emp code and store code. Sign out removes it. You can switch notifications off in your phone settings at any time.') + '</p>' +
+    (st === 'denied' ? '<button type="button" class="btn btn-blue btn-lg btn-full" data-g="later">Continue for now</button>' : '<button type="button" class="btn btn-blue btn-lg btn-full" data-g="ok">Allow alerts</button><button type="button" class="btn btn-outline btn-lg btn-full" data-g="later" style="margin-top:8px">Not now</button>') + '<p class="small text2" style="margin-top:14px">This screen comes back at each sign-in until you decide.</p></div></div>';
   document.body.appendChild(o);
   o.addEventListener('click', function (e) {
     var g = e.target.closest('[data-g]'); if (!g) return; o.remove(); if (g.getAttribute('data-g') === 'later') return;
     askNotif(function (p) { if (p === 'denied') alertsGate(true); });
   });
 }
+/* one-time question for phones that allowed alerts before this wording existed */
+function askKeepAlerts() {
+  var o = sheet('Keep phone alerts on?', '<p class="small text2" style="margin-bottom:12px">Alerts already reach this phone. From now on the app asks first, and it saves this phone’s alert address against your emp code and store code so alerts ring when the app is closed. Sign out removes it.</p><button type="button" class="btn btn-blue btn-full" id="kaOn">Keep alerts on</button><button type="button" class="btn btn-outline btn-full" id="kaOff" style="margin-top:8px">Turn alerts off</button>');
+  $('kaOn').onclick = function () { o.remove(); recordNotifConsent(); try { registerPush(); } catch (e) { } toast('Alerts stay on'); };
+  $('kaOff').onclick = function () { o.remove(); lsSet('ec_notif_off', '1'); try { dropPushToken(); } catch (e) { } toast('Phone alerts are off on this phone'); };
+}
 function askNotif(cb) {
   if (!('Notification' in window)) { toast('This browser cannot show notifications. Install the app first.'); return; }
-  Notification.requestPermission().then(function (p) { if (p === 'granted') { toast('Alerts are on'); alSysNotify({ id: 'hello', title: 'Execution Check', body: 'Alerts are on for this phone.' }); try { registerPush(); pingAdoption(); } catch (e) { } } else toast('Notifications are still off'); if (cb) cb(p); if (_scr === 'scrMe') renderMe(); });
+  Notification.requestPermission().then(function (p) { if (p === 'granted') { recordNotifConsent(); toast('Alerts are on'); alSysNotify({ id: 'hello', title: 'Execution Check', body: 'Alerts are on for this phone.' }); try { registerPush(); pingAdoption(); } catch (e) { } } else toast('Notifications are still off'); if (cb) cb(p); if (_scr === 'scrMe') renderMe(); });
 }
 function pwaInit() {
   if ('serviceWorker' in navigator && !DEMO && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('[sw]', e && e.message); });
