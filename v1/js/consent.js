@@ -16,8 +16,10 @@ var CDOC_KEY = 'vmm_exec_consent_doc';
 var AM_CONSENT_KEY = 'vmm_exec_amconsent_v25';   // v25 — AM camera-only consent (per device)
 var _consentPendingLink = null;
 
-function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+/* the demo keeps its own copies, so it can never sign in or give consent for the live app */
+function lsKey(k) { return DEMO && k !== 'ec_theme' ? 'demo_' + k : k; }
+function lsGet(k) { try { return localStorage.getItem(lsKey(k)); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(lsKey(k), v); } catch (e) { } }
 
 function deviceId() {
   var d = lsGet(DEVICE_KEY);
@@ -109,7 +111,7 @@ function acceptAMConsent() {
   writeAMConsentRow();
   var n = _amConsentNext; _amConsentNext = null; if (n) n();
 }
-function cancelAMConsent() { closeOv('ovAMConsent'); _amConsentNext = null; toast('Camera consent is required for AM validation'); }
+function cancelAMConsent() { closeOv('ovAMConsent'); _amConsentNext = null; S.role = null; toast('Camera consent is required for AM validation'); }
 function writeAMConsentRow(tries) {
   tries = tries || 0;
   if (!db || !db.collection) { if (tries < 20) setTimeout(function () { writeAMConsentRow(tries + 1); }, 1500); return; }

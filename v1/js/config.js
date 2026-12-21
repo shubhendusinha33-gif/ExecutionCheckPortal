@@ -1,4 +1,4 @@
-/* Execution Check v1.0 — configuration. No passwords or secrets belong in this file. */
+/* Execution Check v1.0 — configuration. No readable passwords or secrets belong in this file. */
 'use strict';
 /* A Firebase web key only identifies the project; access is controlled by firestore.rules.
    It is stored reversed so GitHub's scanner does not raise a false "secret exposed" warning. */
@@ -11,9 +11,13 @@ var firebaseConfig = {
   messagingSenderId: '41490989669',
   appId: '1:41490989669:web:19bb748d021ac47ec03c8c'
 };
-var FN_REGION = 'asia-south1';            // Cloud Functions region (Mumbai)
 var VAPID_KEY = 'BM0AareEDNTRWhQUrjyPsjupuhBme4oYvKeNCfp9aAoX9UQNCgfb793692zOwdRX-WLN8QMw3ljOzn4RF5oeSBQ';  // Firebase console > Project settings > Cloud Messaging > Web Push certificate (public key)
-var STAFF_DOMAIN = '@staff.vmm.invalid';  // staff sign in with emp code; Firebase needs an e-mail shaped name
+/* Admin sign-in as in v42 (same codes, same passwords). Only a salted hash is kept here, never the password: [name, salt, PBKDF2-SHA256 x 300000] */
+var ADMINS = {
+  '6020922': ['Shubhendu Sinha', 'bc33a5ed9ac3e0d42454366fda1de4b0', 'f1d45bed10215114175a8cb6d970b8b95f4af62f06a26eba84d41c33d559f07f'],
+  '6027250': ['Aishveriya Arora', '441a42024021b90f96ef23c0b22971dc', '22ff55ca64fd11378ce1e1a3c1e70fd0e51e896ef169e16f44a07dcf443d7331']
+};
+if (/[?&]demo=1/.test(location.search)) ADMINS = { '100001': ['Meera Joshi'] };
 var APP_NAME = 'Execution Check', APP_VERSION = 'v1.0', DEFAULT_THEME = 'mct';
 var DEMO = /[?&]demo=1/.test(location.search);
 var DESIGNATIONS = ['SM', 'ASM', 'DM Apps', 'DM GM', 'DM FM'];

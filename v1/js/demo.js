@@ -11,7 +11,7 @@
   function put(n, id, v, opt) {
     if (JSON.stringify(v).length > 1040000) throw new Error('Document is larger than 1 MB: ' + n);
     (function chk(o, p) { Object.keys(o).forEach(function (k) { if (o[k] === undefined) throw new Error('Unsupported field value: undefined (' + n + ' ' + p + k + ')'); if (o[k] && typeof o[k] === 'object') chk(o[k], p + k + '.'); }); })(v, '');
-    if (opt && opt.merge && col(n)[id]) merge(col(n)[id], v); else { col(n)[id] = {}; merge(col(n)[id], v); }
+    if (opt && opt.mergeFields && col(n)[id]) opt.mergeFields.forEach(function (k) { col(n)[id][k] = clone(v[k]); }); else if (opt && opt.merge && col(n)[id]) merge(col(n)[id], v); else { col(n)[id] = {}; merge(col(n)[id], v); }
     setTimeout(fire, 0);
   }
   function docRef(n, id) {
@@ -35,25 +35,9 @@
   function fire() { subs.forEach(function (s) { s.cb(s.run()); }); }
   var dbo = { collection: function (n) { return query(n, []); }, settings: function () { }, batch: function () { var q = []; return { set: function (r, v, o) { q.push(function () { put(r._n, r.id, v, o); }); }, update: function (r, v) { q.push(function () { put(r._n, r.id, v, { merge: true }); }); }, delete: function (r) { q.push(function () { delete col(r._n)[r.id]; }); }, commit: function () { return later().then(function () { q.forEach(function (f) { f(); }); }); } }; } };
 
-  /* ---------- sign-in and the server functions ---------- */
-  var cb = null, cur = null, STAFF = { '100001': ['admin', 'Meera Joshi'], '200101': ['am', 'Arjun Rathi'], '200102': ['am', 'Sunita Pal'], '200103': ['am', 'Imran Sheikh'], '200104': ['am', 'Deepa Nair'], '300001': ['reviewer', 'Kavya Rao'], '400001': ['hosupport', 'Nitin Bose', 'Maintenance'] }, extra = {};
-  function mk(claims) { return { uid: claims ? 'u' + claims.code : 'anon', isAnonymous: !claims, getIdToken: function () { return Promise.reject(new Error('demo')); }, getIdTokenResult: function () { return Promise.resolve({ claims: claims || {} }); } }; }
-  function be(u) { cur = u; ao.currentUser = u; if (cb) cb(u); return { user: u }; }
-  function err(c, m) { var e = new Error(m); e.code = c; return e; }
-  var ao = {
-    currentUser: null, onAuthStateChanged: function (f) { cb = f; setTimeout(function () { f(cur); }, 50); }, signInAnonymously: function () { return later().then(function () { return be(mk(null)); }); }, signOut: function () { return later().then(function () { be(null); }); },
-    signInWithEmailAndPassword: function (e, p) { return later().then(function () { var c = e.split('@')[0], s = STAFF[c]; if (!s || p !== 'demo1234' && p !== extra[c]) throw err('auth/wrong-password', 'x'); return be(mk({ role: s[0], code: c, name: s[1], dept: s[2] || '' })); }); },
-    signInWithCustomToken: function (t) { return later().then(function () { return be(mk(t)); }); }
-  };
-  function pin(c) { var n = 0; for (var i = 0; i < c.length; i++) n = n * 31 + c.charCodeAt(i); return String(100000 + n % 899999); }
-  var F = {
-    storeCheck: function (d) { var s = col('stores')[d.store]; if (!s) throw err('functions/not-found-store', 'Store code or PIN is not correct.'); if (!D.config.public.pinOff && d.pin !== '123456') throw err('functions/permission-denied', 'Store code or PIN is not correct.'); return { name: s.name, testMode: !!D.config.public.testMode }; },
-    storeLogin: function (d) { cur = ao.currentUser = mk({ role: 'store', code: d.code, name: d.name, store: d.store, until: Date.now() + 14 * 3600000 }); return { ok: true }; }, changeOwnPassword: function (d) { extra[cur.uid.slice(1)] = d.password; return {}; },
-    listStaff: function () { return { staff: Object.keys(STAFF).map(function (c, i) { return { code: c, role: STAFF[c][0], name: STAFF[c][1], dept: STAFF[c][2] || '', last: i % 5 ? new Date(T0 - i * 5e6).toISOString() : '', mustChange: i === 3, disabled: false }; }), pinCount: 40 }; },
-    saveStaff: function (d) { var out = []; d.people.forEach(function (p) { if (!STAFF[p.code]) out.push({ code: p.code, name: p.name, password: 'Demo-' + pin(p.code) }); STAFF[p.code] = [p.role, p.name, p.dept]; }); return { created: out }; },
-    resetStaffPassword: function (d) { return { password: 'Demo-' + pin(d.code) }; }, setStorePins: function (d) { return { pins: (d.stores || []).map(function (c) { return { store: c, name: (col('stores')[c] || {}).name, pin: pin(c) }; }) }; }
-  };
-  window.firebase = { initializeApp: function () { }, firestore: function () { return dbo; }, auth: function () { return ao; }, app: function () { return { functions: function () { return { httpsCallable: function (n) { return function (d) { return later().then(function () { if (!F[n]) throw err('functions/not-found', n); return { data: F[n](d) }; }); }; } }; } }; } };
+  /* ---------- sign-in ---------- */
+  var ao = { currentUser: { uid: 'anon', isAnonymous: true, getIdToken: function () { return Promise.reject(new Error('demo')); } }, signInAnonymously: function () { return later({}); } };
+  window.firebase = { initializeApp: function () { }, firestore: function () { return dbo; }, auth: function () { return ao; } };
   window.firebase.firestore.FieldValue = { delete: function () { return DEL; } }; window.firebase.firestore.FieldPath = { documentId: function () { return '__id'; } };
 
   /* ---------- pictures: a drawn shelf, also used as the camera ---------- */
@@ -127,7 +111,7 @@
     b.addEventListener('click', function (e) { var r = e.target.getAttribute && e.target.getAttribute('data-demo'); if (r) window.demoLogin(r); });
   }
   window.demoLogin = function (r) {
-    var go = function () { pickRole(r); $('loginCode').value = { STORE: '512345', AM: '200101', HOSUPPORT: '400001', REVIEWER: '300001', ADMIN: '100001' }[r]; if (r === 'STORE') { $('loginStore').value = 'HH02'; $('loginPin').value = '123456'; $('loginName').value = 'Ravi Kumar'; } else $('loginPass').value = 'demo1234'; doContinue(); };
+    var go = function () { pickRole(r); $('loginCode').value = { STORE: '512345', AM: '200101', HOSUPPORT: '400001', REVIEWER: '300001', ADMIN: '100001' }[r]; if (r === 'STORE') { $('loginStore').value = 'HH02'; } $('loginName').value = { STORE: 'Ravi Kumar', AM: 'Arjun Rathi', HOSUPPORT: 'Nitin Bose', REVIEWER: 'Kavya Rao' }[r] || ''; $('loginDept').value = r === 'HOSUPPORT' ? 'Maintenance' : ''; $('loginPass').value = r === 'ADMIN' ? 'demo1234' : ''; doContinue(); };
     if (S.role) { logout(); setTimeout(go, 900); } else go();
   };
 })();

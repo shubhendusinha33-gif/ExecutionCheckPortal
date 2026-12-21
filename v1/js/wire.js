@@ -5,7 +5,6 @@ function wire() {
   document.querySelectorAll('.role[data-role]').forEach(function (b) { b.addEventListener('click', function () { pickRole(this.getAttribute('data-role')); }); });
   on('loginCode', 'input', function () { this.value = this.value.replace(/\D/g, ''); });
   on('loginName', 'input', function () { this.value = this.value.replace(/[^A-Za-z .'-]/g, ''); });
-  on('loginPin', 'input', function () { this.value = this.value.replace(/\D/g, ''); });
   on('loginStore', 'input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
   on('btnContinue', 'click', doContinue);
   on('btnSelfieCap', 'click', captureSelfie);
@@ -39,7 +38,7 @@ function wire() {
 
   on('btnRevRefresh', 'click', loadReviewQueue);
 
-  ['subjects', 'depts', 'reviewers', 'email', 'stores', 'subs', 'dash', 'hoissues', 'amview', 'consent', 'settings', 'ai', 'alerts', 'users', 'adoption'].forEach(function (p) { on('nav-' + p, 'click', function () { adminNav(p); }); });
+  ['subjects', 'depts', 'reviewers', 'email', 'stores', 'subs', 'dash', 'hoissues', 'amview', 'consent', 'settings', 'ai', 'alerts', 'adoption'].forEach(function (p) { on('nav-' + p, 'click', function () { adminNav(p); }); });
   // v24 — admin AM View
   on('btnAvLoad', 'click', amvLoad);
   on('btnAvRefresh', 'click', function () { _avStores = []; renderAMViewTab(); });

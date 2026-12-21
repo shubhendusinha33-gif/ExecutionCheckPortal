@@ -26,7 +26,7 @@ function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.style.displ
 function loader(onF, msg) { var l = $('loader'); if ($('ld-msg')) $('ld-msg').textContent = msg || 'Working…'; l.style.display = onF ? 'flex' : 'none'; }
 function nowISO() { return new Date().toISOString(); }
 function toDateStr(d) { var m = (d.getMonth() + 1), day = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day; }
-var SESSION_KEY = 'vmm_exec_sess_v8';
+var SESSION_KEY = DEMO ? 'demo_ec_sess' : 'ec_sess_v1';   /* own key: v42 and the demo share this web address */
 function saveSession() {
   try { localStorage.setItem(SESSION_KEY, JSON.stringify({ role: S.role, empcode: S.empcode, empName: S.empName, designation: S.designation, dept: S.dept, storeCode: S.storeCode, storeName: S.storeName, selfie: S.selfie, gps: S.gps, ts: Date.now() })); } catch (e) { }
 }

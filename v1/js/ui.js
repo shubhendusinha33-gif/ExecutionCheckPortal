@@ -139,7 +139,7 @@ function installCard() {
 }
 function paintInstall() {
   var show = !!installCard(); if ($('pwaInstallBox')) $('pwaInstallBox').style.display = show ? 'flex' : 'none';
-  if ($('sbInstall')) $('sbInstall').innerHTML = show ? '<button type="button" class="btn3d full" data-install="1">' + I('down') + 'Install app</button>' : '';
+  if ($('sbInstall')) $('sbInstall').style.display = show ? '' : 'none';
   if (!show) qa('.m-body .install').forEach(function (x) { x.remove(); }); fitLogin();
 }
 function doInstall() {

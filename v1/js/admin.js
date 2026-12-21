@@ -3,9 +3,9 @@
 /* === 9. ADMIN === */
 function enterAdmin() { try { linkConsentIdentity('admin', S.empcode, S.empName, ''); } catch (e) { } saveSession(); try { fillAllDeptSelects(); } catch (e2) { } showScreen('scrAdmin'); adminNav('dash'); }
 function adminNav(page) {
-  var pages = ['subjects', 'depts', 'reviewers', 'email', 'stores', 'subs', 'dash', 'hoissues', 'amview', 'consent', 'settings', 'ai', 'alerts', 'users', 'adoption'];
+  var pages = ['subjects', 'depts', 'reviewers', 'email', 'stores', 'subs', 'dash', 'hoissues', 'amview', 'consent', 'settings', 'ai', 'alerts', 'adoption'];
   pages.forEach(function (p) { var pg = $('pg-' + p), nv = $('nav-' + p); if (pg) pg.style.display = p === page ? 'block' : 'none'; if (nv) nv.classList.toggle('active', p === page); });
-  var titles = { subjects: 'Surveys', depts: 'Departments', reviewers: 'Reviewers', users: 'Accounts and PINs', email: 'Email', stores: 'Stores', subs: 'Submissions', dash: 'Dashboard', hoissues: 'HO Issues', amview: 'AM View', consent: 'Consent Log', settings: 'Settings', ai: 'AI', alerts: 'Broadcast', adoption: 'App adoption' };
+  var titles = { subjects: 'Surveys', depts: 'Departments', reviewers: 'Reviewers', email: 'Email', stores: 'Stores', subs: 'Submissions', dash: 'Dashboard', hoissues: 'HO Issues', amview: 'AM View', consent: 'Consent Log', settings: 'Settings', ai: 'AI', alerts: 'Broadcast', adoption: 'App adoption' };
   $('admTitle').textContent = titles[page] || '';
   if ($('sidebar')) $('sidebar').classList.remove('open');
   if (page === 'subjects') { fillAllDeptSelects(); renderAdminSubjects(); }
@@ -21,7 +21,6 @@ function adminNav(page) {
   if (page === 'settings') renderSettings();
   if (page === 'ai') renderAiPage();
   if (page === 'alerts') renderAlertsPage();
-  if (page === 'users') renderUsers();
   if (page === 'adoption') renderAdoption();
   $('admPhRight').innerHTML = page === 'dash' ? '<button type="button" class="btn btn-outline btn-sm" id="admRef">' + I('refresh', 's') + 'Refresh</button>' : page === 'adoption' ? '<button type="button" class="btn btn-outline btn-sm" id="adRef">' + I('refresh', 's') + 'Refresh</button> <button type="button" class="btn btn-outline btn-sm" id="adX">' + I('down', 's') + 'Excel</button>' : '';
   on('adRef', 'click', function () { renderAdoption(true); }); on('adX', 'click', adXls);

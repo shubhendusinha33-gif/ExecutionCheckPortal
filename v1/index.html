@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Exec Check">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/theme.css?v=1.0.0"><link rel="stylesheet" href="css/base.css?v=1.0.0"><link rel="stylesheet" href="css/layout.css?v=1.0.0">
+<link rel="stylesheet" href="css/theme.css?v=1.0.1"><link rel="stylesheet" href="css/base.css?v=1.0.1"><link rel="stylesheet" href="css/layout.css?v=1.0.1">
 <script>/* theme before first paint */try{var t=localStorage.getItem('ec_theme')||'mct';document.documentElement.dataset.theme=t;document.documentElement.dataset.scheme=/^(mct|classic|day)$/.test(t)?'light':'dark'}catch(e){}</script>
 </head>
 <body>
@@ -50,23 +50,21 @@
       </div>
       <div id="lgForm">
         <div id="storeFieldsWrap" class="lg-col">
-          <div><label class="form-label" for="loginDesig">Designation</label><select class="form-control" id="loginDesig"></select></div>
-          <div class="lg-2"><div><label class="form-label" for="loginStore">Store code</label><input class="form-control" id="loginStore" placeholder="HH02" maxlength="4" autocapitalize="characters" autocomplete="off"></div>
-          <div id="loginPinWrap"><label class="form-label" for="loginPin">Store PIN</label><input class="form-control" id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="off"></div></div>
+          <div class="lg-2"><div><label class="form-label" for="loginDesig">Designation</label><select class="form-control" id="loginDesig"></select></div>
+          <div><label class="form-label" for="loginStore">Store code</label><input class="form-control" id="loginStore" placeholder="HH02" maxlength="4" autocapitalize="characters" autocomplete="off"></div></div>
         </div>
         <div class="lg-2 lg-auto"><div><label class="form-label" for="loginCode" id="loginCodeLbl">Emp code</label><input class="form-control" id="loginCode" inputmode="numeric" placeholder="Numbers only" autocomplete="username"></div>
         <div id="loginNameWrap"><label class="form-label" for="loginName">Your name</label><input class="form-control" id="loginName" autocapitalize="words" placeholder="Full name" autocomplete="off"></div></div>
+        <div id="loginDeptWrap" style="display:none"><label class="form-label" for="loginDept">Department</label><select class="form-control" id="loginDept"></select></div>
         <div id="loginPassWrap" style="display:none"><label class="form-label" for="loginPass">Password</label><input class="form-control" id="loginPass" type="password" autocomplete="current-password"></div>
       </div>
       <div id="loginErr" class="lg-err" role="alert" style="display:none"></div>
       <button type="submit" class="btn btn-blue btn-lg btn-full lgo" id="btnContinue">Continue <i data-ic="chev"></i></button>
-      <div class="install" id="pwaInstallBox" style="display:none"><span class="dot"></span><div class="in-t"><b>Install Execution Check</b><span id="pwaInstallHint">Works offline, alerts arrive instantly</span></div><button type="button" class="btn3d" id="btnPwaInstall"><i data-ic="down"></i>Install app</button></div>
+      <div class="install" id="pwaInstallBox" style="display:none"><span class="dot"></span><div class="in-t"><b>Install Execution Check</b><span id="pwaInstallHint">Opens from your home screen</span></div><button type="button" class="btn3d" id="btnPwaInstall"><i data-ic="down"></i>Install app</button></div>
       <div class="lg-foot">Execution Check v1.0 · Designed &amp; Developed by Shubhendu Sinha</div>
     </form></section>
 </div></div>
 
-<!-- NEW PASSWORD (first sign-in) -->
-<div class="overlay" id="ovNewPass"><div class="modal" style="max-width:420px"><div class="modal-head"><span class="modal-title">Set your own password</span></div><div class="modal-body"><p class="small text2" style="margin-bottom:12px">You signed in with a temporary password. Choose your own to continue: at least 8 characters, with letters and numbers.</p><div class="form-group"><label class="form-label" for="np1">New password</label><input class="form-control" id="np1" type="password" autocomplete="new-password"></div><div class="form-group"><label class="form-label" for="np2">Type it again</label><input class="form-control" id="np2" type="password" autocomplete="new-password"></div><div class="lg-err" id="npErr"></div></div><div class="modal-foot"><button class="btn btn-blue btn-full" id="btnNewPass">Save and continue</button></div></div></div>
 
 <!-- STORE SELFIE MODAL (live camera) -->
 <div class="overlay" id="ovSelfie"><div class="modal">
@@ -391,7 +389,7 @@
 
 <!-- ADMIN -->
 <div id="scrAdmin" class="admin-wrap" style="display:none">
-  <aside class="sidebar" id="sidebar"><div class="sb-nav"><div class="sb-section">Operate</div><button type="button" class="nav-item" id="nav-dash"><i data-ic="grid"></i>Dashboard</button><button type="button" class="nav-item" id="nav-subs"><i data-ic="inbox"></i>Submissions</button><button type="button" class="nav-item" id="nav-hoissues"><i data-ic="building"></i>HO Issues</button><button type="button" class="nav-item" id="nav-alerts"><i data-ic="mega"></i>Broadcast</button><button type="button" class="nav-item" id="nav-ai"><i data-ic="spark"></i>AI</button><button type="button" class="nav-item" id="nav-amview"><i data-ic="compass"></i>AM View</button><div class="sb-section">Build</div><button type="button" class="nav-item" id="nav-subjects"><i data-ic="clip"></i>Surveys</button><button type="button" class="nav-item" id="nav-stores"><i data-ic="store"></i>Stores</button><div class="sb-section">People</div><button type="button" class="nav-item" id="nav-users"><i data-ic="key"></i>Accounts &amp; PINs</button><button type="button" class="nav-item" id="nav-adoption"><i data-ic="phone"></i>App adoption</button><button type="button" class="nav-item" id="nav-depts"><i data-ic="users"></i>Departments</button><button type="button" class="nav-item" id="nav-reviewers"><i data-ic="check"></i>Reviewers</button><div class="sb-section">System</div><button type="button" class="nav-item" id="nav-email"><i data-ic="mail"></i>Email</button><button type="button" class="nav-item" id="nav-consent"><i data-ic="lock"></i>Consent log</button><button type="button" class="nav-item" id="nav-settings"><i data-ic="gear"></i>Settings</button></div><div class="sb-install"><button type="button" class="btn3d full" id="sbInstall"><i data-ic="down"></i>Install app</button></div><div class="sb-footer">Execution Check v1.0</div></aside><div id="sbShade"></div>
+  <aside class="sidebar" id="sidebar"><div class="sb-nav"><div class="sb-section">Operate</div><button type="button" class="nav-item" id="nav-dash"><i data-ic="grid"></i>Dashboard</button><button type="button" class="nav-item" id="nav-subs"><i data-ic="inbox"></i>Submissions</button><button type="button" class="nav-item" id="nav-hoissues"><i data-ic="building"></i>HO Issues</button><button type="button" class="nav-item" id="nav-alerts"><i data-ic="mega"></i>Broadcast</button><button type="button" class="nav-item" id="nav-ai"><i data-ic="spark"></i>AI</button><button type="button" class="nav-item" id="nav-amview"><i data-ic="compass"></i>AM View</button><div class="sb-section">Build</div><button type="button" class="nav-item" id="nav-subjects"><i data-ic="clip"></i>Surveys</button><button type="button" class="nav-item" id="nav-stores"><i data-ic="store"></i>Stores</button><div class="sb-section">People</div><button type="button" class="nav-item" id="nav-adoption"><i data-ic="phone"></i>App adoption</button><button type="button" class="nav-item" id="nav-depts"><i data-ic="users"></i>Departments</button><button type="button" class="nav-item" id="nav-reviewers"><i data-ic="check"></i>Reviewers</button><div class="sb-section">System</div><button type="button" class="nav-item" id="nav-email"><i data-ic="mail"></i>Email</button><button type="button" class="nav-item" id="nav-consent"><i data-ic="lock"></i>Consent log</button><button type="button" class="nav-item" id="nav-settings"><i data-ic="gear"></i>Settings</button></div><div class="sb-install"><button type="button" class="btn3d full" id="sbInstall" data-install="1"><i data-ic="down"></i>Install app</button></div><div class="sb-footer">Execution Check v1.0</div></aside><div id="sbShade"></div>
   <div class="main-content"><div class="ph adm-ph"><h1 class="pg-h" id="admTitle">Dashboard</h1><div id="admPhRight"></div></div>
     <div class="page-body">
 
@@ -901,8 +899,6 @@
 
       <!-- v42 ALERTS -->
       <div id="pg-alerts" style="display:none"><div id="bcHost"></div></div>
-
-      <div id="pg-users" style="display:none"><div id="usHost"></div></div>
       <div id="pg-adoption" style="display:none"><div id="adHost"></div></div>
 
       <div id="pg-settings" style="display:none">
@@ -943,10 +939,10 @@
 <script>
 /* load order: libraries, configuration, then the app. ?demo=1 swaps Firebase for built-in sample data. */
 (function () {
-  var demo = /[?&]demo=1/.test(location.search), fb = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', cdn = 'https://cdnjs.cloudflare.com/ajax/libs/', v = '?v=1.0.0';
-  var list = (demo ? ['js/demo.js' + v] : ['app', 'auth', 'firestore', 'functions', 'messaging'].map(function (x) { return fb + x + '-compat.js'; }))
+  var demo = /[?&]demo=1/.test(location.search), fb = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', cdn = 'https://cdnjs.cloudflare.com/ajax/libs/', v = '?v=1.0.1';
+  var list = (demo ? ['js/demo.js' + v] : ['app', 'auth', 'firestore', 'messaging'].map(function (x) { return fb + x + '-compat.js'; }))
     .concat([cdn + 'Chart.js/4.4.1/chart.umd.min.js', cdn + 'xlsx/0.18.5/xlsx.full.min.js', cdn + 'html2canvas/1.4.1/html2canvas.min.js', cdn + 'jszip/3.10.1/jszip.min.js', 'js/config.js' + v],
-    'core icons ui photo consent login store store-ui forms am am-ui hosupport ai alerts broadcast snap admin builder builder-ui mailers stores submissions dashboard dashboard-ui users adoption push wire'.split(' ').map(function (x) { return 'js/' + x + '.js' + v; }));
+    'core icons ui photo consent login store store-ui forms am am-ui hosupport ai alerts broadcast snap admin builder builder-ui mailers stores submissions dashboard dashboard-ui adoption push wire'.split(' ').map(function (x) { return 'js/' + x + '.js' + v; }));
   list.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; document.head.appendChild(s); });
 })();
 </script>

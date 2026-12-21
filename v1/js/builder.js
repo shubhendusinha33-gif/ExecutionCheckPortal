@@ -550,23 +550,15 @@ function saveSubject() {
   };
   if (doc.questions) uploadRefImgs(doc, write); else write();   /* v41 — push reference pictures first */
 }
-/* Reviewers sign in with their own account, so adding or removing one here also adds or stops the account */
+/* Only the emp codes listed here can sign in as Reviewer */
 function renderReviewers() {
   var box = $('revListAdmin'), rv = S.config.reviewers || {}, keys = Object.keys(rv);
-  box.innerHTML = keys.length ? keys.map(function (code) { return '<div class="lrow"><div class="lcode">' + esc(code) + '</div><div class="linfo"><div class="lname">' + esc(rv[code]) + '</div></div><div class="lactions"><button type="button" class="btn btn-xs btn-red" data-c="' + esc(code) + '">Remove</button></div></div>'; }).join('') + '<div style="padding:12px 16px"><button type="button" class="btn btn-outline btn-sm" id="rvAcc">Create missing sign-in accounts</button></div>' : '<div class="empty"><div class="empty-t">No reviewers yet</div></div>';
-  box.querySelectorAll('[data-c]').forEach(function (b) { b.addEventListener('click', function () { var c = this.getAttribute('data-c'); if (!confirm('Remove ' + rv[c] + '? Their sign-in stops too.')) return; saveReviewer(c, rv[c], true, function () { delete S.config.reviewers[c]; saveConfig(renderReviewers); }); }); });
-  on('rvAcc', 'click', function () {
-    loader(true, 'Creating accounts…'); call('listStaff').then(function (r) { var has = {}; (r.staff || []).forEach(function (u) { has[u.code] = 1; }); return call('saveStaff', { people: keys.filter(function (k) { return !has[k]; }).map(function (k) { return { role: 'reviewer', code: k, name: rv[k] }; }) }); })
-      .then(function (r) { loader(false); var l = r.created || []; if (!l.length) { toast('Every reviewer already has an account'); return; } xlsDownload([['Emp code', 'Name', 'Temporary password']].concat(l.map(function (x) { return [x.code, x.name, x.password]; })), 'Reviewer accounts', 'Reviewer_accounts_' + toDateStr(new Date()) + '.xlsx'); toast(l.length + ' account(s) created'); }).catch(function (e) { loader(false); toast(errText(e)); });
-  });
+  box.innerHTML = keys.length ? keys.map(function (code) { return '<div class="lrow"><div class="lcode">' + esc(code) + '</div><div class="linfo"><div class="lname">' + esc(rv[code]) + '</div></div><div class="lactions"><button type="button" class="btn btn-xs btn-red" data-c="' + esc(code) + '">Remove</button></div></div>'; }).join('') : '<div class="empty"><div class="empty-t">No reviewers yet</div></div>';
+  box.querySelectorAll('[data-c]').forEach(function (b) { b.addEventListener('click', function () { var c = this.getAttribute('data-c'); if (!confirm('Remove ' + rv[c] + '? They can no longer sign in as Reviewer.')) return; delete S.config.reviewers[c]; saveConfig(renderReviewers); }); });
 }
-function saveReviewer(c, n, off, done) { loader(true, 'Saving…'); call('saveStaff', { people: [{ role: 'reviewer', code: c, name: n, disabled: off }] }).then(function (r) { loader(false); done(); if (!off && r.created && r.created.length) showSecret(n, c, r.created[0].password); }).catch(function (e) { loader(false); toast(errText(e)); }); }
 function addReviewer() {
   var c = ($('rvCode').value || '').trim(), n = ($('rvName').value || '').trim(); if (!/^\d{5,}$/.test(c)) { toast('Reviewer emp code needs at least 5 digits'); return; } if (!n) { toast('Enter the reviewer name'); return; }
-  call('listStaff').then(function (r) {
-    var u = (r.staff || []).filter(function (x) { return x.code === c; })[0]; if (u && u.role !== 'reviewer') { toast(c + ' already has a ' + (ROLE_NAME[u.role] || u.role) + ' account'); return; }
-    saveReviewer(c, n, false, function () { S.config.reviewers[c] = n; saveConfig(function () { $('rvCode').value = ''; $('rvName').value = ''; renderReviewers(); toast('Reviewer added'); }); });
-  }).catch(function (e) { toast(errText(e)); });
+  S.config.reviewers[c] = n; saveConfig(function () { $('rvCode').value = ''; $('rvName').value = ''; renderReviewers(); toast('Reviewer added'); });
 }
 function populateEmailSubjectFilter() {
   var sel = $('emailSubjectFilter'); if (!sel) return;
