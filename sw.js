@@ -1,42 +1,43 @@
-/* VMM Exec Check — service worker (v42)
-   - index.html: network first, so a new version is picked up on the next open (cache = offline fallback)
-   - libraries (cdnjs, Firebase SDK, fonts): served from cache, refreshed in the background
-   - Firestore / AI / anything else: never touched (always live)
-   - notification tap: opens / focuses the app */
-var CACHE = 'ecp-v42';
-var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
-var LIB_HOSTS = ['cdnjs.cloudflare.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+/* Execution Check v1.0 — service worker
+   Page: network first, saved copy when offline. App files and libraries: saved copy (their address changes with the version).
+   Database, AI and anything else: never touched. Rings the phone for alerts, also when the app is closed. */
+'use strict';
+var V = '1.0.2', CACHE = 'ec-' + V, q = '?v=' + V;
+var SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/vmm-logo.png']
+  .concat(['theme', 'base', 'layout'].map(function (x) { return 'css/' + x + '.css' + q; }))
+  .concat('config core icons ui photo consent login store store-ui forms am am-ui hosupport ai alerts broadcast snap admin builder builder-ui mailers stores submissions dashboard dashboard-ui adoption push wire'.split(' ').map(function (x) { return 'js/' + x + '.js' + q; }));
+var LIBS = ['cdnjs.cloudflare.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () { }); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^(ec|ecp)-/.test(k) && k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
-  var req = e.request; if (req.method !== 'GET') return;
-  var url = new URL(req.url);
-  if (url.origin === self.location.origin) {
-    if (req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname)) {
-      e.respondWith(fetch(req).then(function (r) { var cp = r.clone(); caches.open(CACHE).then(function (c) { c.put('index.html', cp); }); return r; }).catch(function () { return caches.match('index.html'); }));
-      return;
-    }
-    e.respondWith(caches.match(req).then(function (hit) { return hit || fetch(req); }));
+  var r = e.request; if (r.method !== 'GET') return;
+  var u = new URL(r.url), own = u.origin === self.location.origin;
+  if (own && r.mode === 'navigate') {
+    if (u.href.split(/[?#]/)[0].replace(/index\.html$/, '') !== self.registration.scope) return;
+    e.respondWith(fetch(r).then(function (x) { if (x.ok) { var cp = x.clone(); caches.open(CACHE).then(function (c) { c.put('./', cp); }); } return x; }).catch(function () { return caches.open(CACHE).then(function (c) { return c.match('./'); }).then(function (h) { return h || Response.error(); }); }));
     return;
   }
-  if (LIB_HOSTS.indexOf(url.hostname) > -1 && (url.hostname !== 'www.gstatic.com' || url.pathname.indexOf('/firebasejs/') === 0)) {
-    e.respondWith(caches.open(CACHE).then(function (c) {
-      return c.match(req).then(function (hit) {
-        var net = fetch(req).then(function (r) { if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone()); return r; }).catch(function () { return hit; });
-        return hit || net;
-      });
-    }));
-  }
+  if (!own && (LIBS.indexOf(u.hostname) < 0 || (u.hostname === 'www.gstatic.com' && u.pathname.indexOf('/firebasejs/') !== 0))) return;
+  if (own && !/\.(js|css|png|webmanifest)$/.test(u.pathname)) return;
+  e.respondWith(caches.open(CACHE).then(function (c) { return c.match(r).then(function (h) { return h || fetch(r).then(function (x) { if (x.ok || x.type === 'opaque') c.put(r, x.clone()); return x; }); }); }));
+});
+self.addEventListener('push', function (e) {
+  var d = {}; try { d = e.data.json(); d = d.data || d; } catch (x) { }
+  e.waitUntil(self.registration.showNotification(d.title || 'Execution Check', {
+    body: d.body || '', tag: 'ec-' + (d.id || 'alert'), icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', requireInteraction: !!d.urgent,
+    vibrate: d.urgent ? [400, 200, 400, 200, 400] : [200], data: { open: d.subjectId || '' }
+  }));
 });
 self.addEventListener('notificationclick', function (e) {
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    for (var i = 0; i < list.length; i++) { if ('focus' in list[i]) return list[i].focus(); }
-    return self.clients.openWindow('./');
+  e.notification.close(); var d = e.notification.data || {}, id = d.open || '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
+    var mine = l.filter(function (c) { return c.url.split(/[?#]/)[0].replace(/index\.html$/, '') === self.registration.scope && 'focus' in c; })[0];
+    if (mine) { if (id) mine.postMessage({ open: id }); return mine.focus(); }
+    return self.clients.openWindow('./' + (id ? '?open=' + encodeURIComponent(id) : ''));
   }));
 });

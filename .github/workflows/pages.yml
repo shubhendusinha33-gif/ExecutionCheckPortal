@@ -24,6 +24,7 @@ jobs:
           cp index.html _site/
           cp manifest.webmanifest sw.js _site/ 2>/dev/null || true
           cp -r icons _site/ 2>/dev/null || true
+          cp -r css js v1 _site/
           printf '\n' > _site/.nojekyll
           cp README.md _site/ 2>/dev/null || true
       - name: Setup Pages

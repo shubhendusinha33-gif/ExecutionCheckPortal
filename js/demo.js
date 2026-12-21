@@ -10,7 +10,7 @@
   function merge(a, b) { Object.keys(b).forEach(function (k) { var v = b[k]; if (v && v.__del) delete a[k]; else a[k] = clone(v); }); }
   function put(n, id, v, opt) {
     if (JSON.stringify(v).length > 1040000) throw new Error('Document is larger than 1 MB: ' + n);
-    (function chk(o, p) { Object.keys(o).forEach(function (k) { if (o[k] === undefined) throw new Error('Unsupported field value: undefined (' + n + ' ' + p + k + ')'); if (o[k] && typeof o[k] === 'object') chk(o[k], p + k + '.'); }); })(v, '');
+    (function chk(o, p) { Object.keys(o).forEach(function (k) { if (o[k] === undefined) throw new Error('Unsupported field value: undefined (' + n + ' ' + p + k + ')'); if (Array.isArray(o) && Array.isArray(o[k])) throw new Error('Nested arrays are not supported (' + n + ' ' + p + k + ')'); if (o[k] && typeof o[k] === 'object') chk(o[k], p + k + '.'); }); })(v, '');
     if (opt && opt.mergeFields && col(n)[id]) opt.mergeFields.forEach(function (k) { col(n)[id][k] = clone(v[k]); }); else if (opt && opt.merge && col(n)[id]) merge(col(n)[id], v); else { col(n)[id] = {}; merge(col(n)[id], v); }
     setTimeout(fire, 0);
   }
