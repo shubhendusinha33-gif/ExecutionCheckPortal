@@ -1,0 +1,28 @@
+/* Execution Check v1.0 — dashboard visuals: status donut, progress by ZM, submissions over time, latest activity */
+'use strict';
+var _dx = null;
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim(); }
+function donutSvg(parts, big, sub) {
+  var r = 42, c = 2 * Math.PI * r, off = 0, tot = parts.reduce(function (a, p) { return a + p[0]; }, 0) || 1;
+  return '<svg viewBox="0 0 110 110" width="150" height="150" role="img" aria-label="' + esc(parts.map(function (p) { return p[2] + ' ' + p[0]; }).join(', ')) + '"><circle cx="55" cy="55" r="42" fill="none" stroke="' + cssVar('card3') + '" stroke-width="13"/>' + parts.map(function (p) { if (!p[0]) return ''; var len = p[0] / tot * c, s = '<circle cx="55" cy="55" r="42" fill="none" stroke="' + p[1] + '" stroke-width="13" stroke-dasharray="' + Math.max(0, len - 1.5) + ' ' + (c - len + 1.5) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 55 55)"><title>' + esc(p[2] + ': ' + p[0]) + '</title></circle>'; off += len; return s; }).join('') + '<text x="55" y="56" text-anchor="middle" font-family="Fraunces,serif" font-weight="600" font-size="21" fill="' + cssVar('text') + '">' + esc(big) + '</text><text x="55" y="70" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + cssVar('mut') + '">' + esc(sub) + '</text></svg>';
+}
+function paintDashExtras(subs) {
+  if (subs) _dx = subs; var h = $('dashExtra'); if (!h || !_dashDrill || !_dx) return;
+  var rows = _dashDrill.rows, n = { notsub: 0, wait: 0, ok: 0, redo: 0 }; rows.forEach(function (r) { n[r.st === 'notsub' ? 'notsub' : r.st === 'redo' || r.st === 'rejected' ? 'redo' : r.st === 'ampend' || r.st === 'review' ? 'wait' : 'ok']++; });
+  var parts = [[n.ok, cssVar('ok'), 'Done'], [n.wait, cssVar('warn'), 'Waiting for a check'], [n.redo, cssVar('bad'), 'Re-do'], [n.notsub, cssVar('line2'), 'Not in']], inn = rows.length - n.notsub;
+  var z = {}; rows.forEach(function (r) { var g = z[r.zm] = z[r.zm] || { n: 0, i: 0 }; g.n++; if (r.st !== 'notsub') g.i++; }); var zk = Object.keys(z).sort(function (a, b) { return z[a].i / z[a].n - z[b].i / z[b].n; });
+  var last = _dx.slice().sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); }).slice(0, 6);
+  h.innerHTML = '<div class="card"><div class="card-head"><span class="card-title">Store status</span></div><div class="card-body" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">' + donutSvg(parts, pct(inn, rows.length) + '%', 'SUBMITTED') + '<div class="legend">' + parts.map(function (p) { return '<div><i style="background:' + p[1] + '"></i>' + p[2] + '<b>' + p[0] + '</b></div>'; }).join('') + '</div></div></div>' +
+    '<div class="card"><div class="card-head"><span class="card-title">Submitted by ZM</span></div><div class="card-body" style="display:grid;gap:13px;max-height:230px;overflow:auto">' + (zk.map(function (k) { var p = pct(z[k].i, z[k].n); return '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><b>' + esc(k) + '</b><span class="text2">' + z[k].i + ' of ' + z[k].n + '</span></div><div class="pbar"><i data-w="' + p + '" style="width:' + p + '%"></i></div></div>'; }).join('') || '<div class="small text2">No stores for this filter</div>') + '</div></div>' +
+    '<div class="card"><div class="card-head"><span class="card-title">Latest submissions</span></div><div class="card-body" style="padding-top:6px">' + (last.map(function (o) { return '<div class="feedr"><b>' + esc(o.storeCode) + '</b><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.empName || o.subjectName || '') + '</span>' + stateBadge(subState(o), o) + '<span>' + esc(fmtWhen(o.ts)) + '</span></div>'; }).join('') || '<div class="small text2">No store has submitted yet</div>') + '</div></div>';
+  countUp(h); paintTimeline();
+}
+function paintTimeline() {
+  var c = $('chTime'); if (!c || typeof Chart === 'undefined' || !_dx) return; var ts = _dx.map(function (o) { return new Date(o.ts); }).filter(function (d) { return !isNaN(d); }).sort(function (a, b) { return a - b; }), lab = [], val = [], i, d;
+  var oneDay = ts.length && ts[0].toDateString() === ts[ts.length - 1].toDateString();
+  if (oneDay) { var a = ts[0].getHours(), b = Math.max(ts[ts.length - 1].getHours(), a + 5); for (i = a; i <= Math.min(23, b); i++) { lab.push(((i + 11) % 12 + 1) + (i < 12 ? ' AM' : ' PM')); val.push(ts.filter(function (x) { return x.getHours() === i; }).length); } }
+  else for (i = 13; i >= 0; i--) { d = new Date(); d.setDate(d.getDate() - i); lab.push(d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })); val.push(ts.filter(function (x) { return x.toDateString() === d.toDateString(); }).length); }
+  $('chTimeT').textContent = oneDay ? 'Submissions by hour, ' + fmtWhen(ts[0].toISOString()).split(/[ ,]/)[0] : 'Submissions per day, last 14 days'; if (_charts.chTime) _charts.chTime.destroy();
+  _charts.chTime = new Chart(c.getContext('2d'), { type: 'bar', data: { labels: lab, datasets: [{ label: 'Submissions', data: val, backgroundColor: cssVar('acc'), borderRadius: 5, maxBarThickness: 34 }] }, options: { animation: motionOff() ? false : { duration: 700 }, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: cssVar('mut'), font: { family: 'Manrope' } } }, y: { beginAtZero: true, grid: { color: cssVar('line') }, ticks: { precision: 0, color: cssVar('mut'), font: { family: 'Manrope' } } } } } });
+}
+function onThemeChange() { if (S && S.role === 'admin' && $('pg-dash') && $('pg-dash').style.display !== 'none') { try { paintDashExtras(); } catch (e) { } } }
