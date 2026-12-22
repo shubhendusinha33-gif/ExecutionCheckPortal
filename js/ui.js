@@ -196,10 +196,9 @@ function renderMe() {
     setRow('Colour theme', '', '<button type="button" class="btn btn-outline btn-sm thbtn" data-thopen="1">' + I('palette', 's') + 'Theme</button>') +
     setRow('Screen layout', 'Auto picks mobile or web for this screen', viewSeg()) +
     setRow('Phone notifications', st === 'granted' ? 'On for this phone' : st === 'denied' ? 'Blocked in your phone settings' : 'Off', st === 'granted' ? '<button type="button" class="btn btn-outline btn-sm" id="meTest">Send a test</button>' : st === 'default' ? '<button type="button" class="btn btn-blue btn-sm" id="meOn">Turn on</button>' : '') +
-    (S.role !== 'store' ? setRow('Password', '', '<button type="button" class="btn btn-outline btn-sm" id="mePw">Change</button>') : '') +
     setRow('Privacy policy', 'What is collected and why', '<button type="button" class="btn btn-outline btn-sm" id="mePol">Read</button>') + '</div></div>' +
     '<button type="button" class="btn btn-outline btn-lg btn-full" id="meOut">Sign out</button><p class="lg-foot">' + APP_NAME + ' ' + APP_VERSION + ' · Designed &amp; Developed by Shubhendu Sinha</p>';
-  on('meOut', 'click', logout); on('mePol', 'click', openPolicy); on('mePw', 'click', askNewPassword); on('meOn', 'click', function () { askNotif(); });
+  on('meOut', 'click', logout); on('mePol', 'click', openPolicy); on('meOn', 'click', function () { askNotif(); });
   on('meTest', 'click', function () { alSysNotify({ id: 'test' + Date.now(), title: 'Test alert', body: 'Alerts work on this phone.' }); toast('Test alert sent'); });
 }
 
