@@ -143,7 +143,7 @@ function paintInstall() {
   if (!show) qa('.m-body .install').forEach(function (x) { x.remove(); }); fitLogin();
 }
 function doInstall() {
-  if (_pwaPrompt) { _pwaPrompt.prompt(); _pwaPrompt.userChoice.then(function (r) { _pwaPrompt = null; if (r && r.outcome === 'accepted') { lsSet('ec_installed', '1'); paintInstall(); alertsGate(true); } }); return; }
+  if (_pwaPrompt) { _pwaPrompt.prompt(); _pwaPrompt.userChoice.then(function (r) { _pwaPrompt = null; if (r && r.outcome === 'accepted') { lsSet('ec_installed', '1'); paintInstall(); } }); return; }
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent), and = /android/i.test(navigator.userAgent);
   sheet('Install Execution Check', '<ol class="steps">' + (ios ? '<li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button at the bottom.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>' : and ? '<li>Tap the <b>three dots</b> at the top right of Chrome.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>.</li>' : '<li>Open this page in <b>Chrome</b> or <b>Edge</b>.</li><li>Click the <b>install icon</b> at the right end of the address bar.</li><li>Click <b>Install</b>.</li>') + '</ol><p class="small text2">Then open Execution Check from your home screen and allow notifications.</p>');
 }
@@ -184,7 +184,7 @@ function pwaInit() {
   if ('serviceWorker' in navigator && !DEMO && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('[sw]', e && e.message); });
   if (isInstalled()) lsSet('ec_installed', '1');
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); _pwaPrompt = e; try { localStorage.removeItem('ec_installed'); } catch (x) { } paintInstall(); });
-  window.addEventListener('appinstalled', function () { lsSet('ec_installed', '1'); _pwaPrompt = null; paintInstall(); toast('App installed. Open it from your home screen.'); alertsGate(true); });
+  window.addEventListener('appinstalled', function () { lsSet('ec_installed', '1'); _pwaPrompt = null; paintInstall(); toast('App installed. Open it from your home screen.'); });
   paintInstall();
 }
 

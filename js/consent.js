@@ -64,12 +64,17 @@ function openPolicy() {
   if ($('btnPolicyClose')) $('btnPolicyClose').style.display = hasPolicy() ? 'block' : 'none';
   showOv('ovPolicy');
 }
-/* Step 1 — camera + location consent */
+/* Step 1 — camera, location, privacy policy and phone alerts in one tap.
+   Called straight from the button, so Chrome's notification popup is allowed to open. */
 function acceptConsent() {
-  lsSet(CONSENT_KEY, nowISO());
+  var now = nowISO();
+  lsSet(CONSENT_KEY, now);
+  if (!hasPolicy()) lsSet(POLICY_KEY, now);
   closeOv('ovConsent');
-  if (!hasPolicy()) { openPolicy(); return; }
   writeConsentRow();
+  if (typeof Notification === 'undefined') return;
+  if (Notification.permission === 'default') askNotif();
+  else if (Notification.permission === 'granted' && lsGet('ec_notif_consent') == null) recordNotifConsent();
 }
 /* Step 2 — privacy policy */
 function acceptPolicy() {

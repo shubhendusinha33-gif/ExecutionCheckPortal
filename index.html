@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Exec Check">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/theme.css?v=1.0.4"><link rel="stylesheet" href="css/base.css?v=1.0.4"><link rel="stylesheet" href="css/layout.css?v=1.0.4">
+<link rel="stylesheet" href="css/theme.css?v=1.0.5"><link rel="stylesheet" href="css/base.css?v=1.0.5"><link rel="stylesheet" href="css/layout.css?v=1.0.5">
 <script>/* theme before first paint */try{var t=localStorage.getItem('ec_theme')||'mct';document.documentElement.dataset.theme=t;document.documentElement.dataset.scheme=/^(mct|classic|day)$/.test(t)?'light':'dark'}catch(e){}</script>
 </head>
 <body>
@@ -177,10 +177,14 @@
       <li><b>Location (GPS)</b> — to confirm you are physically at the store (geo-fence) when you submit.</li>
     </ul>
     <p class="small text3" style="margin:0 0 8px">Photos may be checked by an AI service that Central Ops runs; no other third party gets your data. A consent record (device ID + identity + timestamp + app version + device/browser) is logged for audit. You can revoke anytime by clearing your browser data.</p>
+    <ul style="margin:0 0 10px;padding-left:18px;font-size:13px;color:var(--text2);line-height:1.8">
+      <li><b>Phone alerts</b> — so new surveys, re-do requests and urgent messages ring on this phone even when the app is closed. This phone's alert address is saved against your emp code and store code; sign out removes it.</li>
+    </ul>
     <div class="info-box small" style="margin-bottom:8px" id="consentDevInfo"></div>
     <a href="#" id="lnkPolicy" class="small" style="color:var(--blue)">Read the full Privacy Policy ›</a>
+    <p class="small text3" style="margin:8px 0 0">By tapping the button you also accept the Privacy Policy. Chrome will then ask you to allow notifications.</p>
   </div>
-  <div class="modal-foot"><button class="btn btn-green btn-full" id="btnConsentAgree">✓ I Agree — Allow Camera &amp; Location</button></div>
+  <div class="modal-foot"><button class="btn btn-green btn-full" id="btnConsentAgree">✓ I Agree — Camera, Location &amp; Alerts</button></div>
 </div></div>
 
 <!-- v25 · AM CONSENT (camera only — no location) -->
@@ -940,7 +944,7 @@
 <script>
 /* load order: libraries, configuration, then the app. ?demo=1 swaps Firebase for built-in sample data. */
 (function () {
-  var demo = /[?&]demo=1/.test(location.search), fb = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', cdn = 'https://cdnjs.cloudflare.com/ajax/libs/', v = '?v=1.0.4';
+  var demo = /[?&]demo=1/.test(location.search), fb = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', cdn = 'https://cdnjs.cloudflare.com/ajax/libs/', v = '?v=1.0.5';
   var list = (demo ? ['js/demo.js' + v] : ['app', 'auth', 'firestore', 'messaging'].map(function (x) { return fb + x + '-compat.js'; }))
     .concat([cdn + 'Chart.js/4.4.1/chart.umd.min.js', cdn + 'xlsx/0.18.5/xlsx.full.min.js', cdn + 'html2canvas/1.4.1/html2canvas.min.js', cdn + 'jszip/3.10.1/jszip.min.js', 'js/config.js' + v],
     'core icons ui photo consent login store store-ui forms am am-ui hosupport ai alerts broadcast snap admin builder builder-ui mailers stores submissions dashboard dashboard-ui adoption push wire'.split(' ').map(function (x) { return 'js/' + x + '.js' + v; }));
