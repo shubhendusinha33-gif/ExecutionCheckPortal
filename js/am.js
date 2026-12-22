@@ -27,23 +27,24 @@ function amBanner(st) {
   if (st === 'edit') return '<span class="am-banner edit">✓ VALIDATED · RE-EDITED</span>';
   if (st === 'redo') return '<span class="am-banner redo">SENT FOR RE-DO</span>';
   if (st === 'pending') return '<span class="am-banner wait">● PENDING VALIDATION</span>';
+  if (st === 'sub') return '<span class="am-banner ok">SUBMITTED · NO AM CHECK</span>';
   return '<span class="am-banner wait">◻ NOT SUBMITTED</span>';
 }
-function amWho() { return S.empName + ' (' + S.empcode + ') · AM'; }
+function amWho() { return S.empName + ' (' + S.empcode + ') · ' + (S.role === 'zfm' ? 'ZFM' : 'AM'); }
 
 function amStoreCodes() { return (S.amStores || []).map(function (s) { return s.code; }); }
 function amSubjInScope(subj, code) { return subj.scope !== 'select' || (Array.isArray(subj.storeList) && subj.storeList.indexOf(code) > -1); }
 function amScopedStores(subj) { return (S.amStores || []).filter(function (s) { return amSubjInScope(subj, s.code); }); }
 
 function enterAM() {
-  try { linkConsentIdentity('am', S.empcode, S.empName, ''); } catch (e) { }
+  try { linkConsentIdentity(S.role, S.empcode, S.empName, ''); } catch (e) { }
   saveSession();
   showScreen('scrAM'); renderAMHome(); openFromLink();
 }
 function amEnsureStores(cb) {
   if (S.amStores && S.amStores.length) { cb(); return; }
   loader(true, 'Loading your stores…');
-  db.collection('stores').where('amCode', '==', S.empcode).get().then(function (qs) {
+  db.collection('stores').where(S.role === 'zfm' ? 'zfmCode' : 'amCode', '==', String(S.empcode)).get().then(function (qs) {
     loader(false); var arr = []; qs.forEach(function (d) { var o = d.data(); o.code = o.code || d.id; arr.push(o); });
     arr.sort(function (a, b) { return (a.code || '').localeCompare(b.code || ''); });
     S.amStores = arr; cb();
@@ -56,7 +57,7 @@ function amActiveSubjects(type, cb) {
     qs.forEach(function (d) {
       var o = d.data(); o.id = d.id;
       if (type && o.type !== type) return;
-      if (!amValOn(o)) return;
+      /* every started survey that covers one of my stores is listed; the tag shows whether it needs my check */
       if (!startReached(o)) return;
       var any = codes.some(function (c) { return amSubjInScope(o, c); });
       if (any) arr.push(o);
@@ -64,17 +65,41 @@ function amActiveSubjects(type, cb) {
     cb(arr);
   }).catch(function (e) { toast('Load failed: ' + e.message); cb([]); });
 }
-function amPaintSubjects(t, arr, fin) {
+/* Tag for one survey on the AM's Surveys list. Only "To validate" asks for action. */
+function amSurveyTag(s, done, stat) {
+  stat = stat || { n: 0, sub: 0, pend: 0 };
+  if (done) return { tag: '<span class="badge badge-green">✓ Final submitted</span>', color: 'var(--green)' };
+  if (!amValOn(s)) return { tag: '<span class="badge badge-gray">No AM check · ' + stat.sub + ' of ' + stat.n + ' submitted</span>', color: 'var(--border)' };
+  if (stat.pend > 0) return { tag: '<span class="badge badge-amber">● To validate · ' + stat.pend + '</span>', color: '#F9A825' };
+  if (stat.sub > 0) return { tag: '<span class="badge badge-blue">Ready for final · ' + stat.sub + ' of ' + stat.n + '</span>', color: 'var(--blue)' };
+  return { tag: '<span class="badge badge-gray">Waiting for stores · 0 of ' + stat.n + '</span>', color: 'var(--border)' };
+}
+/* per survey: how many of my stores submitted, and how many still wait for my check */
+function amSurveyStats(subjs, cb) {
+  var out = {}, left = subjs.length;
+  if (!left) { cb(out); return; }
+  subjs.forEach(function (s) {
+    loadSubsLight(function (subs) {
+      var m = {}; (subs || []).forEach(function (o) { m[o.storeCode] = o; });
+      var st = { n: amScopedStores(s).length, sub: 0, pend: 0 };
+      amScopedStores(s).forEach(function (x) { var o = m[x.code]; if (!o) return; st.sub++; if (amValOn(s) && amStateOf(o) === 'pending') st.pend++; });
+      out[s.id] = st;
+      if (--left === 0) cb(out);
+    }, false, s.id);
+  });
+}
+function amPaintSubjects(t, arr, fin, stats) {
   $('amSubjHdr').textContent = 'Surveys';
   var box = $('amSubjectList'); box.innerHTML = '';
   arr.forEach(function (s) {
     var done = !!fin[s.id], n = amScopedStores(s).length;
     var c = document.createElement('div'); c.className = 's-card';
     
-    c.innerHTML = '<div class="s-card-accent" style="background:' + (done ? 'var(--green)' : '#F9A825') + '"></div>' +
+    var tg = amSurveyTag(s, done, (stats || {})[s.id]);
+    c.innerHTML = '<div class="s-card-accent" style="background:' + tg.color + '"></div>' +
       '<div class="s-card-in"><div class="s-card-top"><div><div class="s-card-name">' + esc(s.name) + '</div>' +
       '<div class="s-card-loc">' + n + ' store(s) under you' + (s.type === 'data' ? ' · ' + (s.dataMode === 'sysphy' ? 'Sys vs Phy' : 'Raw Data') : '') + '</div></div>' +
-      '<div class="s-card-right">' + (done ? '<span class="badge badge-green">✓ Final submitted</span>' : '<span class="badge badge-amber">● To validate</span>') + '</div></div></div>';
+      '<div class="s-card-right">' + tg.tag + '</div></div></div>';
     c.addEventListener('click', function () { openAMSubject(s); });
     box.appendChild(c);
   });
@@ -105,32 +130,34 @@ function renderAMStoreList(hostEl, readOnly) {
   var q = (!hostEl && $('amStoreSearch') ? ($('amStoreSearch').value || '') : '').toLowerCase().trim();
   box.innerHTML = '';
   var p = amProgress();
+  var offAM = !amValOn(_amTask.subj);   /* AM check switched off for this survey: view only */
   if (!hostEl) {
     var pctDone = p.submitted ? Math.round((p.handled / p.submitted) * 100) : 0;
     if ($('amProgBar')) $('amProgBar').style.width = pctDone + '%';
-    if ($('amProgTxt')) $('amProgTxt').textContent = p.handled + ' of ' + p.submitted + ' submitted store(s) validated · ' + (p.total - p.submitted) + ' store(s) yet to submit';
-    var fb = $('btnAMFinal'); if (fb) { var ready = p.submitted > 0 && p.handled === p.submitted; fb.style.opacity = ready ? '1' : '.55'; fb.textContent = ready ? '✓ Final Submission' : '✓ Final Submission (' + (p.submitted - p.handled) + ' left)'; }
+    if ($('amProgTxt')) $('amProgTxt').textContent = offAM ? p.submitted + ' of ' + p.total + ' store(s) submitted · no AM check for this survey' : p.handled + ' of ' + p.submitted + ' submitted store(s) validated · ' + (p.total - p.submitted) + ' store(s) yet to submit';
+    var fb = $('btnAMFinal'); if (fb) { fb.style.display = offAM ? 'none' : ''; var ready = p.submitted > 0 && p.handled === p.submitted; fb.style.opacity = ready ? '1' : '.55'; fb.textContent = ready ? '✓ Final Submission' : '✓ Final Submission (' + (p.submitted - p.handled) + ' left)'; }
   }
   var list = _amTask.rows.filter(function (r) { return !q || ((r.store.code || '') + ' ' + (r.store.name || '')).toLowerCase().indexOf(q) > -1; });
   if (!list.length) { box.innerHTML = '<div class="empty"><div class="empty-i"></div><div class="empty-t">No stores match</div></div>'; return; }
   list.forEach(function (r) {
-    var st = amStateOf(r.sub);
+    var st = (offAM && r.sub) ? 'sub' : amStateOf(r.sub);
     var c = document.createElement('div'); c.className = 's-card am-store-card ' + (st === 'ok' || st === 'edit' || st === 'redo' ? st : '');
-    
+
     var who = r.sub ? ((r.sub.designation || '') + ' ' + (r.sub.empName || '') + (r.sub.ts ? ' · ' + new Date(r.sub.ts).toLocaleString() : '')) : 'Store has not submitted yet';
-    c.innerHTML = '<div class="s-card-accent" style="background:' + (st === 'ok' || st === 'edit' ? 'var(--green)' : st === 'redo' ? 'var(--red)' : st === 'pending' ? '#F9A825' : 'var(--border)') + '"></div>' +
+    c.innerHTML = '<div class="s-card-accent" style="background:' + (st === 'ok' || st === 'edit' || st === 'sub' ? 'var(--green)' : st === 'redo' ? 'var(--red)' : st === 'pending' ? '#F9A825' : 'var(--border)') + '"></div>' +
       '<div class="s-card-in"><div class="s-card-top"><div><div class="s-card-name">' + esc(r.store.code) + ' · ' + esc(r.store.name || '') + '</div>' +
       '<div class="s-card-loc">' + esc(who) + '</div>' +
       '<div style="margin-top:6px">' + amBanner(st) + '</div>' +
       (r.sub && r.sub.amRemark ? '<div class="small" style="color:var(--red);margin-top:4px">' + esc(r.sub.amRemark) + '</div>' : '') +
       '</div><div class="s-card-right"><span class="badge ' + (r.sub ? 'badge-blue' : 'badge-gray') + '">' + (r.sub ? 'Open ›' : '—') + '</span></div></div></div>';
-    if (r.sub && !readOnly) c.addEventListener('click', function () { openAMStore(r); });
-    else if (r.sub && readOnly) c.addEventListener('click', function () { showSubDetailObj(r.sub); });
+    if (r.sub && !readOnly && !offAM) c.addEventListener('click', function () { openAMStore(r); });
+    else if (r.sub) c.addEventListener('click', function () { showSubDetailObj(r.sub); });
     box.appendChild(c);
   });
 }
 /* ---- store review screen ---- */
 function openAMStore(rec) {
+  if (!amValOn(_amTask.subj)) { showSubDetailObj(rec.sub); return; }   /* no AM check: view only */
   _amRec = rec; _amEditMode = false; _amEditPics = null;
   $('amRevStore').textContent = rec.store.code + ' · ' + (rec.store.name || '');
   $('amRevTask').textContent = _amTask.subj.name;

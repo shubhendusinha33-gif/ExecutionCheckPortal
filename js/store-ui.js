@@ -39,7 +39,7 @@ function paintStoreHome() {
   todo.sort(function (a, b) { return (st(b) === 'redo') - (st(a) === 'redo'); });
   var card = function (s, i) {
     var k = surveyKind(s), x = st(s), o = _home.subs[s.id], why = x === 'redo' ? (o.reviewRemark || o.amRemark || '') : '';
-    return '<button type="button" class="task rise" style="--i:' + i + '" data-open="' + esc(s.id) + '"><span class="ico">' + I(k.ic, 'l') + '</span><span class="f1"><b>' + esc(s.name) + '</b><small>' + esc([k.t, x === 'todo' || x === 'redo' ? dueText(s) : 'Sent ' + fmtWhen(o.ts)].filter(Boolean).join(' · ')) + '</small>' + (why ? '<small style="color:var(--bad);font-weight:700">Reason: ' + esc(why) + '</small>' : '') + '</span>' + stateBadge(x, o) + '</button>';
+    return '<button type="button" class="task rise ' + (x === 'sent' || x === 'ok' ? 'tk-sub' : 'tk-new') + '" style="--i:' + i + '" data-open="' + esc(s.id) + '"><span class="ico">' + I(k.ic, 'l') + '</span><span class="f1"><b>' + esc(s.name) + '</b><small>' + esc([k.t, x === 'todo' || x === 'redo' ? dueText(s) : 'Sent ' + fmtWhen(o.ts)].filter(Boolean).join(' · ')) + '</small>' + (why ? '<small style="color:var(--bad);font-weight:700">Reason: ' + esc(why) + '</small>' : '') + '</span>' + stateBadge(x, o) + '</button>';
   };
   var head = !live.length ? 'No survey is open right now' : todo.length ? todo.length + ' survey' + (todo.length > 1 ? 's' : '') + ' to finish' : 'All surveys are done';
   var recent = Object.keys(_home.subs).map(function (k) { return _home.subs[k]; }).sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); }).slice(0, 4);

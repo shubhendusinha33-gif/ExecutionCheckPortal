@@ -57,7 +57,7 @@
   try { Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: function (ok) { setTimeout(function () { ok({ coords: { latitude: 28.6139, longitude: 77.209, accuracy: 9 } }); }, 500); } } }); } catch (e) { }
 
   /* ---------- sample data ---------- */
-  var ago = function (h) { return new Date(T0 - h * 3600000).toISOString(); }, AMS = [['200101', 'Arjun Rathi'], ['200102', 'Sunita Pal'], ['200103', 'Imran Sheikh'], ['200104', 'Deepa Nair']], ZM = [['Z1', 'Rohit Malhotra'], ['Z2', 'Farah Khan']], CT = ['Kanpur', 'Lucknow', 'Patna', 'Gaya', 'Ranchi', 'Bhopal', 'Indore', 'Jaipur', 'Kota', 'Agra'];
+  var ago = function (h) { return new Date(T0 - h * 3600000).toISOString(); }, AMS = [['200101', 'Arjun Rathi'], ['200102', 'Sunita Pal'], ['200103', 'Imran Sheikh'], ['200104', 'Deepa Nair']], ZM = [['300101', 'Rohit Malhotra'], ['300102', 'Farah Khan']], CT = ['Kanpur', 'Lucknow', 'Patna', 'Gaya', 'Ranchi', 'Bhopal', 'Indore', 'Jaipur', 'Kota', 'Agra'];
   for (var i = 1; i <= 40; i++) { var c = 'HH' + (i < 10 ? '0' : '') + i, a = AMS[Math.floor((i - 1) / 10)], z = ZM[i <= 20 ? 0 : 1]; col('stores')[c] = { code: c, name: CT[(i - 1) % 10] + ' ' + ['Main Road', 'City Mall', 'Station Road', 'Civil Lines'][Math.floor((i - 1) / 10)], city: CT[(i - 1) % 10], active: true, amCode: a[0], amName: a[1], amEmail: 'am' + a[0] + '@example.com', zfmCode: z[0], zfmName: z[1], zfmEmail: z[0].toLowerCase() + '@example.com', smEmail: c.toLowerCase() + '@example.com', lat: 28.6139, lng: 77.209 }; }
   D.config = { app: { departments: ['Maintenance', 'IT', 'Visual Merchandising', 'Marketing'], reviewers: { '300001': 'Kavya Rao' }, matchThreshold: 60, geoRadius: 300, testMode: false, hoDeptMails: {} }, public: { testMode: false, geoRadius: 300, matchThreshold: 60, pinOff: false, defaultTheme: 'mct' } };
   var due = new Date(); due.setHours(due.getHours() >= 19 ? 23 : 20, due.getHours() >= 19 ? 59 : 0, 0, 0);
@@ -107,11 +107,11 @@
   document.addEventListener('DOMContentLoaded', bar); if (document.readyState !== 'loading') setTimeout(bar, 0);
   function bar() {
     if (document.getElementById('demoBar')) return; var b = document.createElement('div'); b.id = 'demoBar'; b.setAttribute('role', 'note');
-    b.innerHTML = '<b>Demo</b>' + [['STORE', 'Store'], ['AM', 'AM'], ['HOSUPPORT', 'HO'], ['REVIEWER', 'Reviewer'], ['ADMIN', 'Admin']].map(function (r) { return '<button type="button" data-demo="' + r[0] + '">' + r[1] + '</button>'; }).join(''); document.body.insertBefore(b, document.body.firstChild);
+    b.innerHTML = '<b>Demo</b>' + [['STORE', 'Store'], ['AM', 'AM'], ['ZFM', 'ZFM'], ['HOSUPPORT', 'HO'], ['REVIEWER', 'Reviewer'], ['ADMIN', 'Admin']].map(function (r) { return '<button type="button" data-demo="' + r[0] + '">' + r[1] + '</button>'; }).join(''); document.body.insertBefore(b, document.body.firstChild);
     b.addEventListener('click', function (e) { var r = e.target.getAttribute && e.target.getAttribute('data-demo'); if (r) window.demoLogin(r); });
   }
   window.demoLogin = function (r) {
-    var go = function () { pickRole(r); $('loginCode').value = { STORE: '512345', AM: '200101', HOSUPPORT: '400001', REVIEWER: '300001', ADMIN: '100001' }[r]; if (r === 'STORE') { $('loginStore').value = 'HH02'; } $('loginName').value = { STORE: 'Ravi Kumar', AM: 'Arjun Rathi', HOSUPPORT: 'Nitin Bose', REVIEWER: 'Kavya Rao' }[r] || ''; $('loginDept').value = r === 'HOSUPPORT' ? 'Maintenance' : ''; $('loginPass').value = r === 'ADMIN' ? 'demo1234' : ''; doContinue(); };
+    var go = function () { pickRole(r); $('loginCode').value = { STORE: '512345', AM: '200101', ZFM: '300101', HOSUPPORT: '400001', REVIEWER: '300001', ADMIN: '100001' }[r]; if (r === 'STORE') { $('loginStore').value = 'HH02'; } $('loginName').value = { STORE: 'Ravi Kumar', AM: 'Arjun Rathi', ZFM: 'Rohit Malhotra', HOSUPPORT: 'Nitin Bose', REVIEWER: 'Kavya Rao' }[r] || ''; $('loginDept').value = r === 'HOSUPPORT' ? 'Maintenance' : ''; $('loginPass').value = r === 'ADMIN' ? 'demo1234' : ''; doContinue(); };
     if (S.role) { logout(); setTimeout(go, 900); } else go();
   };
 })();

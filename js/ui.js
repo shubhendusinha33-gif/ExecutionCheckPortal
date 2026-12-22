@@ -1,7 +1,7 @@
 /* Execution Check v1.0 — themes, header, tabs, view switch, install, alerts permission, Me page */
 'use strict';
 var THEMES = [['mct', 'Control Tower', '#0B2A6B', '#E5167A'], ['classic', 'VMM Classic', '#EEF3FB', '#1565C0'], ['day', 'Daylight', '#F6F4EF', '#16140F'], ['gold', 'Midnight Gold', '#0A0A0C', '#E7C27D'], ['emerald', 'Emerald Night', '#06110D', '#34D399'], ['violet', 'Royal Violet', '#0B0816', '#A78BFA']];
-var ROLE_NAME = { store: 'Store', am: 'Area Manager', reviewer: 'Reviewer', hosupport: 'HO Support', admin: 'Admin' };
+var ROLE_NAME = { store: 'Store', am: 'Area Manager', zfm: 'ZFM', reviewer: 'Reviewer', hosupport: 'HO Support', admin: 'Admin' };
 var _scr = 'scrLoading', _homeOf = { store: 'scrStore', am: 'scrAM', reviewer: 'scrReviewer', hosupport: 'scrHO', admin: 'scrAdmin' };
 
 /* ---------- small helpers ---------- */
@@ -69,6 +69,7 @@ function viewSeg() { var v = lsGet('ec_view') || 'auto'; return '<span class="se
 var TABS = {
   store: [['scrStore', 'home', 'Home'], ['scrStoreLog', 'clock', 'History'], ['scrInbox', 'bell', 'Alerts'], ['scrMe', 'user', 'Me']],
   am: [['scrAM', 'home', 'My area'], ['scrAMSubject', 'list', 'Surveys'], ['scrAMMsg', 'send', 'Message'], ['scrInbox', 'bell', 'Alerts'], ['scrMe', 'user', 'Me']],
+  zfm: [['scrAM', 'home', 'My area'], ['scrAMSubject', 'list', 'Surveys'], ['scrAMMsg', 'send', 'Message'], ['scrMe', 'user', 'Me']],
   hosupport: [['scrHO', 'flag', 'Issues'], ['scrInbox', 'bell', 'Alerts'], ['scrMe', 'user', 'Me']],
   reviewer: [['scrReviewer', 'image', 'Queue'], ['scrInbox', 'bell', 'Alerts'], ['scrMe', 'user', 'Me']]
 };
@@ -200,6 +201,17 @@ function renderMe() {
     '<button type="button" class="btn btn-outline btn-lg btn-full" id="meOut">Sign out</button><p class="lg-foot">' + APP_NAME + ' ' + APP_VERSION + ' · Designed &amp; Developed by Shubhendu Sinha</p>';
   on('meOut', 'click', logout); on('mePol', 'click', openPolicy); on('meOn', 'click', function () { askNotif(); });
   on('meTest', 'click', function () { alSysNotify({ id: 'test' + Date.now(), title: 'Test alert', body: 'Alerts work on this phone.' }); toast('Test alert sent'); });
+}
+
+/* ---------- refresh (header icon, every page) ---------- */
+/* Clears this app's cached files and reloads. Sign-in, consent and the device ID are kept. */
+function refreshApp() {
+  if (typeof leaveOk === 'function' && !leaveOk()) return;
+  var jobs = [];
+  if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }).catch(function () { }));
+  if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).catch(function () { }));
+  toast('Refreshing…');
+  Promise.all(jobs).then(function () { location.reload(); });
 }
 
 /* ---------- start-up ---------- */

@@ -2,7 +2,7 @@
    Page: network first, saved copy when offline. App files and libraries: saved copy (their address changes with the version).
    Database, AI and anything else: never touched. Rings the phone for alerts, also when the app is closed. */
 'use strict';
-var V = '1.0.5', CACHE = 'ec-' + V, q = '?v=' + V;
+var V = '1.0.6', CACHE = 'ec-' + V, q = '?v=' + V;
 var SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/vmm-logo.png']
   .concat(['theme', 'base', 'layout'].map(function (x) { return 'css/' + x + '.css' + q; }))
   .concat('config core icons ui photo consent login store store-ui forms am am-ui hosupport ai alerts broadcast snap admin builder builder-ui mailers stores submissions dashboard dashboard-ui adoption push wire'.split(' ').map(function (x) { return 'js/' + x + '.js' + q; }));

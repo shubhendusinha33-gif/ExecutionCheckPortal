@@ -52,7 +52,7 @@ function openQCam(i, host, label) {
   _qCamIdx = i; _qCamHost = host;
   $('qCamTitle').textContent = label || 'Capture photo';
   $('ovQCam').classList.add('show');
-  if (S.role === 'am') { $('qCamGeo').textContent = 'Camera only — no location captured for AM'; }   // v25
+  if (isMgr()) { $('qCamGeo').textContent = 'Camera only — no location captured for AM'; }   // v25
   else {
   $('qCamGeo').textContent = S.gps ? ('' + S.gps) : 'locating…';
   if (!S.gps) getGPS(function (gps, err, coords) { if (gps) { S.gps = gps; S.coords = coords; } $('qCamGeo').textContent = gps ? ('' + gps) : ('' + (err || 'no GPS')); });

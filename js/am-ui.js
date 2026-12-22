@@ -1,7 +1,7 @@
 /* Execution Check v1.0 — Area Manager home, survey list, message to own stores */
 'use strict';
 var AH = { subjects: [], fin: {}, sel: null, rows: [], f: 'all', msg: { who: 'all', pick: {} } };
-var AM_ST = { none: ['Not in', 'badge-gray'], pending: ['To validate', 'badge-amber'], ok: ['Validated', 'badge-green'], edit: ['Validated, edited', 'badge-green'], redo: ['Re-do', 'badge-red'] };
+var AM_ST = { none: ['Not in', 'badge-gray'], pending: ['To validate', 'badge-amber'], ok: ['Validated', 'badge-green'], edit: ['Validated, edited', 'badge-green'], redo: ['Re-do', 'badge-red'], sub: ['Submitted · no AM check', 'badge-blue'] };
 
 function amFinals(cb) { db.collection('amvalidations').where('amCode', '==', S.empcode).get().then(function (qs) { var f = {}; qs.forEach(function (d) { f[d.data().subjectId] = 1; }); cb(f); }).catch(function () { cb({}); }); }
 function renderAMHome() {
@@ -11,14 +11,14 @@ function renderAMHome() {
 function amSel() { return AH.subjects.filter(function (s) { return s.id === AH.sel; })[0]; }
 function amHomeLoad(force) {
   var s = amSel(); if (!s) { AH.rows = []; paintAMHome(); return; }
-  loadSubsLight(function (subs) { var m = {}; subs.forEach(function (o) { m[o.storeCode] = o; }); AH.rows = amScopedStores(s).map(function (st) { return { store: st, sub: m[st.code] || null, st: amStateOf(m[st.code]) }; }); paintAMHome(); }, force !== false, s.id);
+  loadSubsLight(function (subs) { var m = {}; subs.forEach(function (o) { m[o.storeCode] = o; }); AH.rows = amScopedStores(s).map(function (st) { return { store: st, sub: m[st.code] || null, st: (!amValOn(s) && m[st.code]) ? 'sub' : amStateOf(m[st.code]) }; }); paintAMHome(); }, force !== false, s.id);
 }
 function paintAMHome() {
-  var s = amSel(), host = $('amHome'), R = AH.rows, c = { none: 0, pending: 0, ok: 0, edit: 0, redo: 0 }; R.forEach(function (r) { c[r.st]++; });
+  var s = amSel(), host = $('amHome'), R = AH.rows, c = { none: 0, pending: 0, ok: 0, edit: 0, redo: 0, sub: 0 }; R.forEach(function (r) { c[r.st]++; });
   var head = '<div><div class="eyebrow">' + greet() + ', ' + esc(String(S.empName || '').split(' ')[0]) + '</div><h1 class="pg-h">My area, ' + (S.amStores || []).length + ' stores</h1></div>';
   if (!s) { host.innerHTML = head + installCard() + '<div class="empty"><div class="empty-t">' + ((S.amStores || []).length ? 'No survey needs your check right now' : 'No store is mapped to your emp code yet. Ask Central Ops to add it in the store list.') + '</div></div>'; return; }
   var val = c.ok + c.edit, inn = R.length - c.none, f = AH.f, list = R.filter(function (r) { return f === 'all' || (f === 'ok' ? /ok|edit/.test(r.st) : r.st === f); });
-  var ord = { pending: 0, redo: 1, none: 2, edit: 3, ok: 4 }; list.sort(function (a, b) { return ord[a.st] - ord[b.st] || a.store.code.localeCompare(b.store.code); });
+  var ord = { pending: 0, redo: 1, none: 2, sub: 2.5, edit: 3, ok: 4 }; list.sort(function (a, b) { return ord[a.st] - ord[b.st] || a.store.code.localeCompare(b.store.code); });
   host.innerHTML = head + '<div class="chips">' + AH.subjects.map(function (x) { return '<button type="button" class="chip' + (x.id === s.id ? ' on' : '') + '" data-amsub="' + esc(x.id) + '">' + (AH.fin[x.id] ? I('check', 's') : '') + esc(x.name) + '</button>'; }).join('') + '</div>' +
     '<div class="homeg"><div class="col"><div class="hero rise">' + ringHtml(pct(val, R.length), 'validated') + '<div class="f1"><h2>' + esc(s.name) + '</h2><p>' + inn + ' of ' + R.length + ' stores have submitted' + (s.dueAt ? ' · ' + esc(dueText(s)) : '') + '</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn btn-blue btn-sm" data-amopen="">' + (c.pending ? 'Check ' + c.pending + ' store' + (c.pending > 1 ? 's' : '') : AH.fin[s.id] ? 'Open the list' : 'Open and finish') + '</button>' + (c.none ? '<button type="button" class="btn btn-outline btn-sm" data-amremind="1">' + I('bell', 's') + 'Remind ' + c.none + ' not in</button>' : '') + '</div></div></div>' +
     '<div class="chips">' + [['all', 'All', R.length], ['pending', 'To validate', c.pending], ['redo', 'Re-do', c.redo], ['none', 'Not in', c.none], ['ok', 'Validated', val]].map(function (x) { return '<button type="button" class="chip' + (f === x[0] ? ' on' : '') + '" data-amf="' + x[0] + '">' + x[1] + ' ' + x[2] + '</button>'; }).join('') + '</div>' +
@@ -27,13 +27,13 @@ function paintAMHome() {
     '<button type="button" class="task" data-tab="scrAMMsg"><span class="ico">' + I('send', 'l') + '</span><span class="f1"><b>Message my stores</b><small>Rings on the stores’ phones</small></span></button>' + latestAlertCard() + '</div></div>';
   countUp(host);
 }
-function amSurveyList() { loader(true, 'Loading surveys…'); amEnsureStores(function () { amActiveSubjects(null, function (a) { amFinals(function (f) { loader(false); if (!a.length) { $('amSubjHdr').textContent = 'Surveys'; $('amSubjectList').innerHTML = '<div class="empty"><div class="empty-t">No survey needs your check right now</div></div>'; showScreen('scrAMSubject'); return; } amPaintSubjects('all', a, f); }); }); }); }
+function amSurveyList() { loader(true, 'Loading surveys…'); amEnsureStores(function () { amActiveSubjects(null, function (a) { amFinals(function (f) { if (!a.length) { loader(false); $('amSubjHdr').textContent = 'Surveys'; $('amSubjectList').innerHTML = '<div class="empty"><div class="empty-t">No survey is open for your stores right now</div></div>'; showScreen('scrAMSubject'); return; } amSurveyStats(a, function (stats) { loader(false); amPaintSubjects('all', a, f, stats); }); }); }); }); }
 function amRemind() {
   var s = amSel(), p = AH.rows.filter(function (r) { return r.st === 'none'; }).map(function (r) { return r.store.code; }); if (!p.length || !confirm('Remind ' + p.length + ' store(s) about "' + s.name + '"?')) return;
   amSendAlert({ title: 'Reminder: ' + s.name, body: 'Your store has not submitted this yet. Please complete it now.', kind: 'reminder', subjectId: s.id, urgent: false }, p);
 }
 function amSendAlert(doc, stores) {
-  doc.fromAm = S.empcode; doc.by = S.empName + ', Area Manager'; doc.byCode = S.empcode; doc.at = nowISO(); doc.expiresAt = new Date(Date.now() + 3 * 86400000).toISOString();
+  doc.fromAm = S.empcode; doc.by = S.empName + (S.role === 'zfm' ? ', ZFM' : ', Area Manager'); doc.byCode = S.empcode; doc.at = nowISO(); doc.expiresAt = new Date(Date.now() + 3 * 86400000).toISOString();
   doc.target = { mode: 'list', roles: ['store'], ams: [], zfms: [], stores: stores, label: stores.length + ' of my stores' }; loader(true, 'Sending…');
   return db.collection('alerts').add(doc).then(function () { loader(false); toast('Sent to ' + stores.length + ' store(s)'); return true; }).catch(function (e) { loader(false); toast(errText(e)); return false; });
 }
@@ -59,7 +59,7 @@ function paintAMMessage() {
   };
 }
 document.addEventListener('click', function (e) {
-  var b, t = e.target; if (!t.closest || S.role !== 'am') return;
+  var b, t = e.target; if (!t.closest || !isMgr()) return;
   if ((b = t.closest('[data-amsub]'))) { AH.sel = b.getAttribute('data-amsub'); AH.f = 'all'; amHomeLoad(); }
   else if ((b = t.closest('[data-amf]'))) { AH.f = b.getAttribute('data-amf'); paintAMHome(); }
   else if ((b = t.closest('[data-amopen]'))) { var c = b.getAttribute('data-amopen'), r = AH.rows.filter(function (x) { return x.store.code === c; })[0]; if (c && (!r || !r.sub)) { toast(c + ' has not submitted yet'); return; } openAMSubject(amSel(), c); }

@@ -4,6 +4,8 @@
    Admin: E-code + password. */
 'use strict';
 var gRole = 'STORE';
+/* AM and ZFM check store submissions the same way; only their store list differs (amCode vs zfmCode) */
+function isMgr() { return S.role === 'am' || S.role === 'zfm'; }
 function errText(e) {
   var c = (e && e.code) || '', m = (e && e.message) || 'Something went wrong';
   if (/network|unavailable/.test(c)) return 'No internet connection. Check the network and try again.';
@@ -43,7 +45,7 @@ function restoreSession(cb) {
   ['role', 'empcode', 'empName', 'designation', 'dept', 'storeCode', 'storeName', 'selfie', 'gps'].forEach(function (k) { S[k] = s[k] || null; });
   if (s.role === 'admin' && isAdminCode(S.empcode)) { enterAdmin(); cb(true); return; }
   if (s.role === 'reviewer' && isReviewer(S.empcode)) { enterReviewer(); cb(true); return; }
-  if (s.role === 'am') { enterAM(); cb(true); return; }
+  if (s.role === 'am' || s.role === 'zfm') { enterAM(); cb(true); return; }
   if (s.role === 'hosupport' && S.dept) { enterHOSupport(); cb(true); return; }
   if (s.role !== 'store' || !S.storeCode) { clearSession(); cb(false); return; }
   db.collection('stores').doc(S.storeCode).get().then(function (d) {
@@ -65,7 +67,7 @@ function pickRole(r) {
   document.querySelectorAll('.role[data-role]').forEach(function (b) { var o = b.getAttribute('data-role') === r; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); });
   $('storeFieldsWrap').style.display = r === 'STORE' ? '' : 'none'; $('loginDeptWrap').style.display = r === 'HOSUPPORT' ? '' : 'none';
   $('loginNameWrap').style.display = r === 'ADMIN' ? 'none' : ''; $('loginPassWrap').style.display = r === 'ADMIN' ? '' : 'none';
-  $('loginCodeLbl').textContent = r === 'ADMIN' ? 'Admin E-code' : r === 'AM' ? 'AM emp code' : 'Emp code';
+  $('loginCodeLbl').textContent = r === 'ADMIN' ? 'Admin E-code' : r === 'AM' ? 'AM emp code' : r === 'ZFM' ? 'ZFM emp code' : 'Emp code';
   $('loginErr').style.display = 'none';
   if (changed) { var f = $('lgForm'); f.classList.remove('swap'); void f.offsetWidth; f.classList.add('swap'); }
 }
@@ -104,12 +106,13 @@ function doContinue() {
   if (!/^[A-Za-z][A-Za-z .'-]{1,}$/.test(nm)) return lerr('Enter your name (letters only).', 'loginName');
   if (gRole === 'REVIEWER') { if (!isReviewer(code)) return lerr('This emp code is not on the reviewer list. Contact Central Ops.', 'loginCode'); signedIn('reviewer', code, nm); enterReviewer(); return; }
   if (gRole === 'HOSUPPORT') { var dp = $('loginDept').value; if (!dp) return lerr('Choose your department.', 'loginDept'); signedIn('hosupport', code, nm); S.dept = dp; enterHOSupport(); return; }
-  if (gRole === 'AM') {
+  if (gRole === 'AM' || gRole === 'ZFM') {
+    var zf = gRole === 'ZFM';
     busy(true);
-    db.collection('stores').where('amCode', '==', code).get().then(function (qs) {
-      busy(false); if (qs.empty) return lerr('No stores are mapped to AM code ' + code + ' in the Store Master.', 'loginCode');
+    db.collection('stores').where(zf ? 'zfmCode' : 'amCode', '==', String(code)).get().then(function (qs) {
+      busy(false); if (qs.empty) return lerr('No stores are mapped to ' + (zf ? 'ZFM' : 'AM') + ' code ' + code + ' in the Store Master.', 'loginCode');
       var a = []; qs.forEach(function (d) { var o = d.data(); o.code = o.code || d.id; a.push(o); }); a.sort(function (x, y) { return x.code.localeCompare(y.code); });
-      signedIn('am', code, nm); S.amStores = a;
+      signedIn(zf ? 'zfm' : 'am', code, nm); S.amStores = a;
       if (testMode()) { S.selfie = STORE_PERSON_ICON; S.gps = ''; enterAM(); } else amConsentGate(openSelfie);
     }).catch(function (e) { busy(false); lerr(errText(e)); });
     return;
@@ -125,20 +128,20 @@ function doContinue() {
 }
 function openSelfie() {
   $('ovSelfie').classList.add('show'); S.gps = null; S.coords = null;
-  $('selfieWho').textContent = S.role === 'am' ? S.empName : (S.storeCode + ' · ' + (S.storeName || ''));
-  if (S.role === 'am') { $('selfieGeo').textContent = 'No location is captured for Area Managers'; S.gps = ''; }
+  $('selfieWho').textContent = isMgr() ? S.empName : (S.storeCode + ' · ' + (S.storeName || ''));
+  if (isMgr()) { $('selfieGeo').textContent = 'No location is captured for Area Managers'; S.gps = ''; }
   else { $('selfieGeo').textContent = 'Getting your location…'; getGPS(function (g, err, co) { if (g) { S.gps = g; S.coords = co; $('selfieGeo').textContent = 'Location ready · ' + g; } else $('selfieGeo').textContent = err || 'No location'; }); }
   startCam('selfieVid', 'user', function (ok, msg) { if (!ok) toast(msg || 'Camera error'); });
 }
 function captureSelfie() {
   if (!camStream) { toast('Camera not ready'); return; }
-  if (S.role !== 'am' && !S.coords) { toast('Waiting for location. Keep Location ON.'); return; }
-  if (S.role !== 'am') {
+  if (!isMgr() && !S.coords) { toast('Waiting for location. Keep Location ON.'); return; }
+  if (!isMgr()) {
     var st = S.stores[S.storeCode], m = haversine(S.coords.latitude, S.coords.longitude, Number(st.lat), Number(st.lng));
     if (!(m <= GEO_RADIUS_M)) { cancelSelfie(); lerr('You are ' + m + ' m from the store. Move within ' + GEO_RADIUS_M + ' m and try again.'); return; }
   }
   S.selfie = grabFrame('selfieVid', 480, 64, true); stopCam(); $('ovSelfie').classList.remove('show');
-  if (S.role === 'am') enterAM(); else finishStoreLogin();
+  if (isMgr()) enterAM(); else finishStoreLogin();
 }
 function cancelSelfie() { stopCam(); $('ovSelfie').classList.remove('show'); S.role = null; }
 function finishStoreLogin() { try { linkConsentIdentity('store', S.empcode, S.empName, S.storeCode); } catch (e) { } saveSession(); showScreen('scrStore'); renderStoreHome(); openFromLink(); }

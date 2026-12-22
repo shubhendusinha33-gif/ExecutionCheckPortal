@@ -33,7 +33,7 @@ function wire() {
   on('btnSubmitPic', 'click', submitPic);
   on('btnSubmitData', 'click', submitData);
 
-  document.querySelectorAll('[data-back]').forEach(function (b) { b.addEventListener('click', function () { var t = this.getAttribute('data-back'); if (t === 'scrStore' && S.role === 'am') t = 'scrAM'; showScreen(t); if (t === 'scrStore') { stopCam(); if (S.role === 'store') renderStoreHome(); } if (t === 'scrAM') { stopCam(); renderAMHome(); } }); });
+  document.querySelectorAll('[data-back]').forEach(function (b) { b.addEventListener('click', function () { var t = this.getAttribute('data-back'); if (t === 'scrStore' && isMgr()) t = 'scrAM'; showScreen(t); if (t === 'scrStore') { stopCam(); if (S.role === 'store') renderStoreHome(); } if (t === 'scrAM') { stopCam(); renderAMHome(); } }); });
   document.querySelectorAll('[data-logout]').forEach(function (b) { b.addEventListener('click', logout); });
 
   on('btnRevRefresh', 'click', loadReviewQueue);
@@ -186,6 +186,7 @@ function wire() {
   on('btnHoDrillClose2', 'click', closeHoDrill);
   on('btnImgClose', 'click', function () { $('ovImg').classList.remove('show'); });
   on('btnConsentAgree', 'click', function () { acceptConsent(); });
+  on('ahRefresh', 'click', refreshApp);
   on('lnkPolicy', 'click', function (e) { e.preventDefault(); openPolicy(); });
   on('btnPolicyClose', 'click', function () { closeOv('ovPolicy'); });
   on('btnPolicyOk', 'click', function () { closeOv('ovPolicy'); });

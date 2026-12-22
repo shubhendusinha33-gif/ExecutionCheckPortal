@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Exec Check">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/theme.css?v=1.0.5"><link rel="stylesheet" href="css/base.css?v=1.0.5"><link rel="stylesheet" href="css/layout.css?v=1.0.5">
+<link rel="stylesheet" href="css/theme.css?v=1.0.6"><link rel="stylesheet" href="css/base.css?v=1.0.6"><link rel="stylesheet" href="css/layout.css?v=1.0.6">
 <script>/* theme before first paint */try{var t=localStorage.getItem('ec_theme')||'mct';document.documentElement.dataset.theme=t;document.documentElement.dataset.scheme=/^(mct|classic|day)$/.test(t)?'light':'dark'}catch(e){}</script>
 </head>
 <body>
@@ -23,6 +23,7 @@
   <nav id="appNav" aria-label="Main"></nav>
   <div class="ah-r">
     <span class="pilltest" id="ahTest" hidden>Test mode</span>
+    <button class="iconbtn" id="ahRefresh" aria-label="Refresh" title="Refresh (clears the app's saved files and reloads)"><i data-ic="refresh"></i></button>
     <button class="btn btn-outline btn-sm thbtn" data-thopen="1" aria-haspopup="menu"><i data-ic="palette"></i><span class="lb">Theme</span></button>
     <button class="iconbtn" id="alertBell" aria-label="Alerts"><i data-ic="bell"></i><span id="alertBellN"></span></button>
     <button class="btn btn-outline btn-sm" data-logout="1"><i data-ic="out"></i><span class="lb">Sign out</span></button>
@@ -46,7 +47,7 @@
       <div class="test-banner" id="testBanner" style="display:none">Test mode is on: location and phone-only checks are skipped</div>
       <h2 class="lf-t">Who’s checking in?</h2>
       <div class="roles" role="group" aria-label="Role">
-        <button type="button" class="role" data-role="STORE"><i data-ic="store"></i>Store</button><button type="button" class="role" data-role="AM"><i data-ic="compass"></i>Area Manager</button><button type="button" class="role" data-role="REVIEWER"><i data-ic="check"></i>Reviewer</button><button type="button" class="role" data-role="HOSUPPORT"><i data-ic="building"></i>HO Support</button><button type="button" class="role" data-role="ADMIN"><i data-ic="shield"></i>Admin</button>
+        <button type="button" class="role" data-role="STORE"><i data-ic="store"></i>Store</button><button type="button" class="role" data-role="AM"><i data-ic="compass"></i>Area Manager</button><button type="button" class="role" data-role="ZFM"><i data-ic="users"></i>ZFM</button><button type="button" class="role" data-role="REVIEWER"><i data-ic="check"></i>Reviewer</button><button type="button" class="role" data-role="HOSUPPORT"><i data-ic="building"></i>HO Support</button><button type="button" class="role" data-role="ADMIN"><i data-ic="shield"></i>Admin</button>
       </div>
       <div id="lgForm">
         <div id="storeFieldsWrap" class="lg-col">
@@ -191,7 +192,7 @@
 <div class="overlay" id="ovAMConsent"><div class="modal">
   <div class="modal-head"><span class="modal-title">Camera Consent — AM</span></div>
   <div class="modal-body">
-    <p class="small text2" style="margin-bottom:8px">As an Area Manager you need to allow one permission before you can validate store submissions:</p>
+    <p class="small text2" style="margin-bottom:8px">As an Area Manager or ZFM you need to allow one permission before you can validate store submissions:</p>
     <ul style="margin:0 0 10px;padding-left:18px;font-size:13px;color:var(--text2);line-height:1.8">
       <li><b>Camera</b> — for your live login selfie and for any photo you re-capture while correcting a store's submission.</li>
     </ul>
@@ -944,7 +945,7 @@
 <script>
 /* load order: libraries, configuration, then the app. ?demo=1 swaps Firebase for built-in sample data. */
 (function () {
-  var demo = /[?&]demo=1/.test(location.search), fb = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', cdn = 'https://cdnjs.cloudflare.com/ajax/libs/', v = '?v=1.0.5';
+  var demo = /[?&]demo=1/.test(location.search), fb = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', cdn = 'https://cdnjs.cloudflare.com/ajax/libs/', v = '?v=1.0.6';
   var list = (demo ? ['js/demo.js' + v] : ['app', 'auth', 'firestore', 'messaging'].map(function (x) { return fb + x + '-compat.js'; }))
     .concat([cdn + 'Chart.js/4.4.1/chart.umd.min.js', cdn + 'xlsx/0.18.5/xlsx.full.min.js', cdn + 'html2canvas/1.4.1/html2canvas.min.js', cdn + 'jszip/3.10.1/jszip.min.js', 'js/config.js' + v],
     'core icons ui photo consent login store store-ui forms am am-ui hosupport ai alerts broadcast snap admin builder builder-ui mailers stores submissions dashboard dashboard-ui adoption push wire'.split(' ').map(function (x) { return 'js/' + x + '.js' + v; }));

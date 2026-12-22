@@ -209,6 +209,11 @@ body.m .page-body{padding:0 12px 30px}body.m .adm-ph{padding:14px 14px 0}body.m 
 .task:hover{border-color:var(--line2);transform:translateY(-1px)}.task:active{transform:scale(.985)}
 .task .f1{flex:1;min-width:0}.task b{font-size:15px;font-weight:800;display:block;line-height:1.3;overflow-wrap:anywhere}.task small{font-size:12.5px;color:var(--text2);display:block;margin-top:2px}
 .task.off{cursor:default}.task.off:hover{transform:none}.task.off b{color:var(--text2)}
+/* store survey cards: submitted = light green, new / to do = very light yellow */
+.task.tk-new{background:#FFFDE7;border-color:#F2E6A1;color:#1F2430}
+.task.tk-sub{background:#E8F7EC;border-color:#BFE3C8;color:#1F2430}
+.task.tk-new small,.task.tk-sub small{color:#4B5563}
+.task.tk-new b,.task.tk-sub b{color:#111827}
 .ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--tint);color:var(--acc)}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.trio>div{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:12px 14px}
 .trio b{font:600 24px/1.1 Fraunces,serif;display:block}.trio span{font-size:12.5px;color:var(--text2);font-weight:700}
